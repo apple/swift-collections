@@ -15,6 +15,7 @@
 import Collections
 #else
 import BasicContainers
+import InternalCollectionsUtilities
 #endif
 
 /// A type that tracks the number of live instances.
@@ -52,6 +53,10 @@ public class LifetimeTracked<Payload> {
     serialNumber = -serialNumber
   }
 }
+
+#if compiler(>=6.4) && UnstableContainersPreview
+extension LifetimeTracked: BitwiseMovable {}
+#endif
 
 extension LifetimeTracked: CustomStringConvertible {
   public var description: String { "\(payload)" }

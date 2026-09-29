@@ -85,6 +85,10 @@ public class LifetimeTracker {
   }
 }
 
+#if compiler(>=6.4) && UnstableContainersPreview
+extension LifetimeTracker: BitwiseMovable {}
+#endif
+
 @inlinable
 public func withLifetimeTracking<E: Error, R>(
   file: StaticString = #filePath,

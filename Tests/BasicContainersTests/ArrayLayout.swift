@@ -141,3 +141,18 @@ extension LifetimeTracker {
   }
 }
 #endif
+
+#if compiler(>=6.4) && UnstableContainersPreview
+
+@available(SwiftStdlib 6.4, *)
+extension FixedArray where Element: ~Copyable {
+  init(layout: ArrayLayout, using generator: (Int) -> Element) {
+    self.init { span in
+      for i in 0 ..< layout.count {
+        span.append(generator(i))
+      }
+    }
+  }
+}
+
+#endif

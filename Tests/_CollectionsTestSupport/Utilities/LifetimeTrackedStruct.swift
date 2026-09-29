@@ -11,6 +11,10 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if !COLLECTIONS_SINGLE_MODULE
+import InternalCollectionsUtilities
+#endif
+
 /// A type that tracks the number of live instances.
 ///
 /// `LifetimeTracked` is useful to check for leaks in algorithms and data
@@ -60,6 +64,10 @@ public struct LifetimeTrackedStruct<Payload: ~Copyable>: ~Copyable {
     // serialNumber = -serialNumber
   }
 }
+
+#if compiler(>=6.4) && UnstableContainersPreview
+extension LifetimeTrackedStruct: BitwiseMovable where Payload: BitwiseMovable & ~Copyable {}
+#endif
 
 #if compiler(>=6.2)
 extension LifetimeTrackedStruct: TestPrintable

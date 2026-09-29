@@ -32,6 +32,7 @@ target_sources(${module_name} PRIVATE
   "UnsafeBitSet/_UnsafeBitSet.swift"
   "_SortedCollection.swift"
   "_UniqueCollection.swift"
+  "BitwiseMovable.swift"
   "BorrowingIteratorProtocol+Equality.swift"
   "BorrowingIteratorProtocol+Extras.swift"
   "Debugging.swift"
