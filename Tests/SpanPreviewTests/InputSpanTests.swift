@@ -405,5 +405,30 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_nilBuffer() {
+    let buffer = unsafe UnsafeMutableBufferPointer<Int>(start: nil, count: 0)
+    withEvery("isDefault", in: [false, true]) { isDefault in
+      var span = isDefault
+        ? InputSpan<Int>()
+        : unsafe InputSpan(buffer: buffer, initializedCount: 0)
+      expectEqual(span.capacity, 0)
+      expectEqual(span.freeCapacity, 0)
+      expectTrue(span.isEmpty)
+      expectTrue(span.isFull)
+      unsafe span.prepend(moving: buffer)
+      unsafe span.prepend(copying: UnsafeBufferPointer(buffer))
+      span.prepend(repeating: 42, count: 0)
+      span.removeFirst(0)
+      expectEqual(span.mutableSpan.count, 0)
+      let prefix = span.consumePrefix(upTo: 3)
+      expectEqual(prefix.capacity, 0)
+      expectTrue(prefix.isEmpty)
+      _ = consume prefix
+      span._consumeAll { expectTrue($0.isEmpty) }
+      expectTrue(span.isEmpty)
+      expectEqual(unsafe span.finalize(for: buffer), 0)
+    }
+  }
 }
 #endif
