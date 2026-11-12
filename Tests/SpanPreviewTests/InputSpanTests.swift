@@ -253,5 +253,31 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_removeFirst_k() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("k", in: 0 ... count) { k in
+          withLifetimeTracking { tracker in
+            withInputSpan(
+              capacity: capacity, count: count, tracker: tracker
+            ) { span in
+              span.removeFirst(k)
+              expectEqual(tracker.instances, count - k)
+              expectEqual(span.count, count - k)
+              expectEqual(span.freeCapacity, capacity - count + k)
+              expectIterableContents(
+                span.span, equivalentTo: k ..< count, by: { $0.payload == $1 })
+              for i in (0 ..< k).reversed() {
+                span.prepend(tracker.instance(for: i))
+              }
+              expectIterableContents(
+                span.span, equivalentTo: 0 ..< count, by: { $0.payload == $1 })
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
