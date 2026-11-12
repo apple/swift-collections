@@ -313,5 +313,49 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_finalize() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("k", in: 0 ... count) { k in
+          withEvery("isSlice", in: [false, true]) { isSlice in
+            withLifetimeTracking { tracker in
+              let whole = UnsafeMutableBufferPointer<LifetimeTracked<Int>>
+                .allocate(capacity: capacity + 2)
+              let start = isSlice ? 1 : 0
+              let buffer = unsafe UnsafeMutableBufferPointer(
+                rebasing: whole[start ..< start + capacity])
+              for i in 0 ..< count {
+                unsafe buffer.initializeElement(
+                  at: capacity - count + i, to: tracker.instance(for: i))
+              }
+              let remaining: Int
+              if isSlice {
+                var span = unsafe InputSpan(
+                  buffer: whole[start ..< start + capacity],
+                  initializedCount: count)
+                expectEqual(span.capacity, capacity)
+                for _ in 0 ..< k { _ = span.popFirst() }
+                remaining = unsafe span.finalize(
+                  for: whole[start ..< start + capacity])
+              } else {
+                var span = unsafe InputSpan(
+                  buffer: buffer, initializedCount: count)
+                for _ in 0 ..< k { _ = span.popFirst() }
+                remaining = unsafe span.finalize(for: buffer)
+              }
+              expectEqual(remaining, count - k)
+              expectEqual(tracker.instances, count - k)
+              for i in 0 ..< remaining {
+                expectEqual(unsafe buffer[capacity - remaining + i].payload, k + i)
+              }
+              unsafe buffer.extracting((capacity - remaining)...).deinitialize()
+              unsafe whole.deallocate()
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
