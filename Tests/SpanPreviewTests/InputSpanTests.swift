@@ -279,5 +279,39 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_consumePrefix() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("n", in: 0 ... count + 2) { n in
+          withLifetimeTracking { tracker in
+            withInputSpan(
+              capacity: capacity, count: count, tracker: tracker
+            ) { span in
+              let c = Swift.min(n, count)
+              var prefix = span.consumePrefix(upTo: n)
+              expectEqual(prefix.count, c)
+              expectEqual(prefix.capacity, c)
+              expectTrue(prefix.isFull)
+              expectIterableContents(
+                prefix.span, equivalentTo: 0 ..< c, by: { $0.payload == $1 })
+              if let first = prefix.popFirst() {
+                expectEqual(first.payload, 0)
+              }
+              expectIterableContents(
+                prefix.span, equivalentTo: Swift.min(1, c) ..< c,
+                by: { $0.payload == $1 })
+              _ = consume prefix
+              expectEqual(tracker.instances, count - c)
+              expectEqual(span.count, count - c)
+              expectEqual(span.freeCapacity, capacity - count + c)
+              expectIterableContents(
+                span.span, equivalentTo: c ..< count, by: { $0.payload == $1 })
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
