@@ -136,5 +136,53 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_prepend() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withLifetimeTracking { tracker in
+          withInputSpan(
+            capacity: capacity, count: count, tracker: tracker
+          ) { span in
+            var expected = Array(0 ..< count)
+            for i in count ..< capacity {
+              span.prepend(tracker.instance(for: i))
+              expected.insert(i, at: 0)
+              expectEqual(span.freeCapacity, capacity - expected.count)
+              expectIterableContents(
+                span.span, equivalentTo: expected, by: { $0.payload == $1 })
+            }
+            expectTrue(span.isFull)
+            expectEqual(tracker.instances, capacity)
+          }
+        }
+      }
+    }
+  }
+
+  func test_prepend_repeating() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("n", in: 0 ... capacity - count) { n in
+          withLifetimeTracking { tracker in
+            withInputSpan(
+              capacity: capacity, count: count, tracker: tracker
+            ) { span in
+              let value = tracker.instance(for: -1)
+              span.prepend(repeating: value, count: n)
+              expectEqual(span.count, count + n)
+              for i in 0 ..< n {
+                expectIdentical(span[i], value)
+              }
+              expectIterableContents(
+                span.span,
+                equivalentTo: Array(repeating: -1, count: n) + Array(0 ..< count),
+                by: { $0.payload == $1 })
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
