@@ -184,5 +184,74 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_prepend_moving() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("c", in: 0 ... capacity - count) { c in
+          withLifetimeTracking { tracker in
+            withInputSpan(
+              capacity: capacity, count: count, tracker: tracker
+            ) { span in
+              let source = UnsafeMutableBufferPointer<LifetimeTracked<Int>>
+                .allocate(capacity: c)
+              _ = unsafe source.initialize(
+                fromContentsOf: tracker.instances(for: count ..< count + c))
+              unsafe span.prepend(moving: source)
+              unsafe source.deallocate()
+              expectEqual(tracker.instances, count + c)
+              expectIterableContents(
+                span.span,
+                equivalentTo: Array(count ..< count + c) + Array(0 ..< count),
+                by: { $0.payload == $1 })
+            }
+          }
+        }
+      }
+    }
+  }
+
+  enum CopySource: CaseIterable {
+    case unsafeBufferPointer
+    case span
+  }
+
+  func test_prepend_copying() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("c", in: 0 ... capacity - count) { c in
+          withEvery("source", in: CopySource.allCases) { source in
+            withLifetimeTracking { tracker in
+              withInputSpan(
+                capacity: capacity, count: count, tracker: tracker
+              ) { span in
+                let extras = tracker.instances(for: count ..< count + c)
+                let buffer = UnsafeMutableBufferPointer<LifetimeTracked<Int>>
+                  .allocate(capacity: c)
+                _ = unsafe buffer.initialize(fromContentsOf: extras)
+                switch source {
+                case .unsafeBufferPointer:
+                  unsafe span.prepend(copying: UnsafeBufferPointer(buffer))
+                case .span:
+                  let items = unsafe Span(
+                    _unsafeElements: UnsafeBufferPointer(buffer))
+                  span.prepend(copying: items)
+                }
+                unsafe buffer.deinitialize()
+                unsafe buffer.deallocate()
+                for i in 0 ..< c {
+                  expectIdentical(span[i], extras[i])
+                }
+                expectIterableContents(
+                  span.span,
+                  equivalentTo: Array(count ..< count + c) + Array(0 ..< count),
+                  by: { $0.payload == $1 })
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
