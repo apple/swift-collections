@@ -76,5 +76,65 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_subscript() {
+    func modify(_ item: inout LifetimeTracked<Int>, to value: Int) {
+      item = LifetimeTracked(value, for: item.tracker)
+    }
+
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withLifetimeTracking { tracker in
+          withInputSpan(
+            capacity: capacity, count: count, tracker: tracker
+          ) { span in
+            for i in 0 ..< count {
+              expectEqual(span[i].payload, i)
+            }
+            for i in 0 ..< count {
+              span[i] = tracker.instance(for: 100 + i)
+              expectEqual(tracker.instances, count)
+            }
+            expectIterableContents(
+              span.span, equivalentTo: 100 ..< 100 + count,
+              by: { $0.payload == $1 })
+            for i in 0 ..< count {
+              modify(&span[i], to: 200 + i)
+              expectEqual(tracker.instances, count)
+            }
+            expectIterableContents(
+              span.span, equivalentTo: 200 ..< 200 + count,
+              by: { $0.payload == $1 })
+          }
+        }
+      }
+    }
+  }
+
+  func test_mutableSpan() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withLifetimeTracking { tracker in
+          withInputSpan(
+            capacity: capacity, count: count, tracker: tracker
+          ) { span in
+            do {
+              var mutable = span.mutableSpan
+              expectEqual(mutable.count, count)
+              for i in 0 ..< count {
+                expectEqual(mutable[i].payload, i)
+                mutable[i] = tracker.instance(for: 100 + i)
+              }
+            }
+            expectEqual(tracker.instances, count)
+            expectEqual(span.count, count)
+            expectIterableContents(
+              span.span, equivalentTo: 100 ..< 100 + count,
+              by: { $0.payload == $1 })
+          }
+        }
+      }
+    }
+  }
 }
 #endif
