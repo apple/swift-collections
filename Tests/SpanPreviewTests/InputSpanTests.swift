@@ -58,5 +58,23 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  func test_freeCapacity_isFull() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withLifetimeTracking { tracker in
+          withInputSpan(
+            capacity: capacity, count: count, tracker: tracker
+          ) { span in
+            expectEqual(span.capacity, capacity)
+            expectEqual(span.count, count)
+            expectEqual(span.freeCapacity, capacity - count)
+            expectEqual(span.isEmpty, count == 0)
+            expectEqual(span.isFull, count == capacity)
+          }
+        }
+      }
+    }
+  }
 }
 #endif
