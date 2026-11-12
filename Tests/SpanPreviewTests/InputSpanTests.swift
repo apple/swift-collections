@@ -357,5 +357,53 @@ final class InputSpanTests: CollectionTestCase {
       }
     }
   }
+
+  enum ConsumerPolicy: CaseIterable {
+    case takeAll
+    case takeNone
+    case takeOne
+  }
+
+  func test_consumeAll() {
+    withEvery("capacity", in: [0, 1, 2, 5, 10]) { capacity in
+      withEvery("count", in: 0 ... capacity) { count in
+        withEvery("policy", in: ConsumerPolicy.allCases) { policy in
+          withLifetimeTracking { tracker in
+            withInputSpan(
+              capacity: capacity, count: count, tracker: tracker
+            ) { span in
+              var consumed: [Int] = []
+              span._consumeAll { items in
+                expectEqual(items.count, count)
+                switch policy {
+                case .takeAll:
+                  while let item = items.popFirst() {
+                    consumed.append(item.payload)
+                  }
+                case .takeNone:
+                  break
+                case .takeOne:
+                  if let item = items.popFirst() {
+                    consumed.append(item.payload)
+                  }
+                }
+              }
+              expectTrue(span.isEmpty)
+              expectEqual(span.freeCapacity, capacity)
+              expectEqual(tracker.instances, 0)
+              switch policy {
+              case .takeAll:
+                expectEqual(consumed, Array(0 ..< count))
+              case .takeNone:
+                expectEqual(consumed, [])
+              case .takeOne:
+                expectEqual(consumed, Array(0 ..< Swift.min(1, count)))
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 #endif
