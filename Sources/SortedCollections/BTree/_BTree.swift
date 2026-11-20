@@ -163,7 +163,8 @@ extension _BTree {
   /// - Parameters:
   ///   - value: The value to set corresponding to the key.
   ///   - key: The key to search for.
-  ///   - updatingKey: If the key is found, whether it should be updated.
+  ///   - updatingKey: If the key is found, `true` keeps the stored key and
+  ///     replaces only the value, while `false` replaces the key as well.
   /// - Returns: If updated, the previous element.
   /// - Complexity: O(`log n`)
   @inlinable

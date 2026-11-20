@@ -41,12 +41,11 @@ extension _Node.UnsafeHandle {
   /// from using this unless the tree is guaranteed to have unique keys, else it may have
   /// inconsistent behavior.
   ///
-  /// If a matching key is found, only the value will be updated.
-  ///
   /// - Parameters:
   ///   - value: The value to insert or update.
   ///   - key: The key to equate.
-  ///   - updatingKey: If the key is found, whether it should be updated.
+  ///   - updatingKey: If the key is found, `true` keeps the stored key and
+  ///     replaces only the value, while `false` replaces the key as well.
   /// - Returns: A representation of the possible results of the update/insertion.
   @inlinable
   @inline(__always)
