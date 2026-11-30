@@ -43,6 +43,7 @@ target_sources(${module_name} PRIVATE
   "MutableSpan+Extras.swift"
   "OutputSpan+Extras.swift"
   "RandomAccessCollection+Offsets.swift"
+  "Range+Extras.swift"
   "Span+Extras.swift"
   "Strideable+LimitHelpers.swift"
   "String+Padding.swift"

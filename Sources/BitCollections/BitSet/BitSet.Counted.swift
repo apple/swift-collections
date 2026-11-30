@@ -922,7 +922,7 @@ extension BitSet.Counted {
   /// - Complexity: O(min(*max*, `other.upperBound`), where *max* is the largest
   ///    member of `self`.
   public func isEqualSet(to other: Range<Int>) -> Bool {
-    guard self.count == other.count else { return false }
+    guard let c = other._count, self.count == c else { return false }
     return _bits.isEqualSet(to: other)
   }
 
@@ -1000,7 +1000,10 @@ extension BitSet.Counted {
   ///
   /// - Complexity: O(*max*), where *max* is the largest item in `self`.
   public func isSubset(of other: Range<Int>) -> Bool {
-    _bits.isSubset(of: other)
+    if let c = other._count {
+      guard self.count <= c else { return false }
+    }
+    return _bits.isSubset(of: other)
   }
 
   /// Returns a Boolean value that indicates whether this set is a subset of
@@ -1081,7 +1084,8 @@ extension BitSet.Counted {
   ///
   /// - Complexity: O(`range.count`)
   public func isSuperset(of other: Range<Int>) -> Bool {
-    _bits.isSuperset(of: other)
+    guard let c = other._count, self.count >= c else { return false }
+    return _bits.isSuperset(of: other)
   }
 
   /// Returns a Boolean value that indicates whether this set is a superset of
@@ -1171,7 +1175,9 @@ extension BitSet.Counted {
   ///
   /// - Complexity: O(*max*), where *max* is the largest item in `self`.
   public func isStrictSubset(of other: Range<Int>) -> Bool {
-    guard self.count < other.count else { return false }
+    if let c = other._count {
+      guard self.count < c else { return false }
+    }
     return _bits.isStrictSubset(of: other)
   }
 
@@ -1261,7 +1267,8 @@ extension BitSet.Counted {
   ///
   /// - Complexity: O(`range.count`)
   public func isStrictSuperset(of other: Range<Int>) -> Bool {
-    _bits.isStrictSuperset(of: other)
+    guard let c = other._count, self.count > c else { return false }
+    return _bits.isStrictSuperset(of: other)
   }
 
   /// Returns a Boolean value that indicates whether this set is a strict

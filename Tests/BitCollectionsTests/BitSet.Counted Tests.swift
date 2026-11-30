@@ -204,6 +204,9 @@ final class BitSetCountedTests: CollectionTestCase {
     expectFalse(a.isEqualSet(to: BitSet(c)))
     expectFalse(a.isEqualSet(to: c))
     expectFalse(a.isEqualSet(to: Set(c)))
+
+    // A range whose count overflows Int must not trap.
+    expectFalse(a.isEqualSet(to: -1 ..< Int.max))
   }
 
   func test_isSubset() {
@@ -220,6 +223,9 @@ final class BitSetCountedTests: CollectionTestCase {
     expectFalse(a.isSubset(of: BitSet(c)))
     expectFalse(a.isSubset(of: c))
     expectFalse(a.isSubset(of: Set(c)))
+
+    // A range whose count overflows Int must not trap.
+    expectTrue(a.isSubset(of: -1 ..< Int.max))
   }
 
   func test_isSuperset() {
@@ -236,6 +242,9 @@ final class BitSetCountedTests: CollectionTestCase {
     expectFalse(a.isSuperset(of: BitSet(c)))
     expectFalse(a.isSuperset(of: c))
     expectFalse(a.isSuperset(of: Set(c)))
+
+    // A range whose count overflows Int must not trap.
+    expectFalse(a.isSuperset(of: -1 ..< Int.max))
   }
 
   func test_isStrictSubset() {
@@ -252,6 +261,9 @@ final class BitSetCountedTests: CollectionTestCase {
     expectFalse(a.isStrictSubset(of: BitSet(c)))
     expectFalse(a.isStrictSubset(of: c))
     expectFalse(a.isStrictSubset(of: Set(c)))
+
+    // A range whose count overflows Int must not trap.
+    expectTrue(a.isStrictSubset(of: Int.min ..< 5))
   }
 
   func test_isStrictSuperset() {
@@ -268,6 +280,9 @@ final class BitSetCountedTests: CollectionTestCase {
     expectFalse(a.isStrictSuperset(of: BitSet(c)))
     expectFalse(a.isStrictSuperset(of: c))
     expectFalse(a.isStrictSuperset(of: Set(c)))
+
+    // A range whose count overflows Int must not trap.
+    expectFalse(a.isStrictSuperset(of: -1 ..< Int.max))
   }
 
   func test_update() {
