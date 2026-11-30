@@ -178,7 +178,7 @@ extension RigidArray where Element: ~Copyable {
     addingCount newItemCount: Int,
     initializingWith initializer: (inout OutputSpan<Element>) throws(E) -> Void
   ) throws(E) ->Range<Int> {
-    do {
+    if !subrange.isEmpty {
       // Consume items to be removed
       let buffer = unsafe _storage.extracting(subrange)
       var span = unsafe InputSpan(buffer: buffer, initializedCount: buffer.count)

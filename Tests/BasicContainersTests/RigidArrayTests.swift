@@ -1585,6 +1585,7 @@ class RigidArrayTests: CollectionTestCase {
             a.replaceSubrange(
               subrange,
               consumingWith: { span in
+                expectFalse(span.isEmpty)
                 for i in 0 ..< subrange.count {
                   expectEqual(span[i].payload, subrange.lowerBound + i)
                 }
@@ -1625,6 +1626,7 @@ class RigidArrayTests: CollectionTestCase {
               let r = a.replaceSubrange(
                 subrange,
                 consumingWith: { span in
+                  expectFalse(span.isEmpty)
                   for i in 0 ..< subrange.count {
                     expectEqual(span[i].payload, subrange.lowerBound + i)
                   }
