@@ -86,7 +86,7 @@ where Header: ~Copyable
     initializingTrailingElementsWith initializer: (inout OutputSpan<Element>) throws(E) -> Void
   ) throws(E) {
     let (bytes, alignment) = Self.allocationSize(header: header)
-    let storage = unsafe UnsafeMutableRawPointer.allocate(
+    let storage = UnsafeMutableRawPointer.allocate(
       byteCount: bytes,
       alignment: alignment)
     let pointer = unsafe Self.headerPointer(fromStorage: storage)
@@ -406,7 +406,7 @@ extension TrailingArray {
       // trailing array, so a throwing initializer doesn't leave behind
       // a value whose elements aren't initialized.
       do throws(E) {
-        try initializingTrailingElements(headerPointer)
+        unsafe try initializingTrailingElements(headerPointer)
       } catch {
         unsafe headerPointer.deinitialize(count: 1)
         throw error
