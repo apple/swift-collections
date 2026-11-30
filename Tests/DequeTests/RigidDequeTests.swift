@@ -1664,6 +1664,7 @@ final class RigidDequeTests: CollectionTestCase {
             a.replaceSubrange(
               subrange,
               consumingWith: { source in
+                expectFalse(source.isEmpty)
                 while let next = source.popFirst() {
                   expectEqual(next.payload, i)
                   i += 1
@@ -1712,6 +1713,7 @@ final class RigidDequeTests: CollectionTestCase {
               a.replaceSubrange(
                 subrange,
                 consumingWith: { source in
+                  expectFalse(source.isEmpty)
                   while let next = source.popFirst() {
                     expectEqual(next.payload, i)
                     i += 1

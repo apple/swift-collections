@@ -118,7 +118,7 @@ extension RigidArray where Element: ~Copyable {
   ///       initializingWith: initializer)
   ///
   /// Except it performs faster (by a constant factor), by avoiding moving
-  /// some items in the deque twice.
+  /// some items in the array twice.
   ///
   /// If the capacity of the array isn't sufficient to accommodate the specified
   /// number of new elements, then this method triggers a runtime error.
@@ -129,7 +129,7 @@ extension RigidArray where Element: ~Copyable {
   ///
   /// The `initializer` callback is not required to fully populate its
   /// output span, and it is allowed to throw an error. In such cases, the
-  /// deque keeps all items that were successfully initialized before the
+  /// array keeps all items that were successfully initialized before the
   /// callback terminated.
   ///
   /// Partial insertions create a gap in array storage that needs to be
@@ -138,14 +138,14 @@ extension RigidArray where Element: ~Copyable {
   /// many items as promised.
   ///
   /// - Parameters:
-  ///   - subrange: The subrange of the deque to replace. The bounds of
-  ///      the range must be valid indices in the deque.
+  ///   - subrange: The subrange of the array to replace. The bounds of
+  ///      the range must be valid indices in the array.
   ///   - newItemCount: the maximum number of items to replace the old subrange.
   ///   - consumer: A callback that gets called at most once to consume
-  ///      the elements to be removed directly from the deque's storage. The
+  ///      the elements to be removed directly from the array's storage. The
   ///      function is always called with a non-empty input span.
   ///   - initializer: A callback that gets called at most once to directly
-  ///      populate newly reserved storage within the deque. The function
+  ///      populate newly reserved storage within the array. The function
   ///      is always called with an empty output span.
   /// - Returns: A valid index range addressing the newly inserted items.
   /// - Complexity: O(`self.count` + `newItemCount`) in addition to the
@@ -178,7 +178,7 @@ extension RigidArray where Element: ~Copyable {
     addingCount newItemCount: Int,
     initializingWith initializer: (inout OutputSpan<Element>) throws(E) -> Void
   ) throws(E) ->Range<Int> {
-    do {
+    if !subrange.isEmpty {
       // Consume items to be removed
       let buffer = unsafe _storage.extracting(subrange)
       var span = unsafe InputSpan(buffer: buffer, initializedCount: buffer.count)

@@ -1518,7 +1518,7 @@ extension _UnsafeDequeHandle where Element: ~Copyable {
       "Subrange out of bounds")
     assert(newItemCount >= 0, "Cannot add a negative number of items")
     assert(count + newItemCount - subrange.count <= capacity, "RigidDeque capacity overflow")
-    do {
+    if !subrange.isEmpty {
       let removed = unsafe self.mutableSegments(forOffsets: subrange)
       var span = unsafe InputSpan(
         buffer: removed.first,
