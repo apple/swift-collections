@@ -70,6 +70,29 @@ class TestBigString: CollectionTestCase {
     expectNotEqual(a.utf16, b.utf16)
   }
 
+  func test_Comparable_is_characterwise() {
+    // Pairs whose characterwise order differs from `String`'s order.
+    let cases: [(String, String)] = [
+      ("\ra", "\r\n"),
+      ("x中", "x\u{301}"),
+      ("ü\u{334}", "ü각"),
+      ("a", "ab"),
+      ("Cafe\u{301}", "Cafes"),
+    ]
+    for (a, b) in cases {
+      let expected = a.lexicographicallyPrecedes(b)
+      let reversed = b.lexicographicallyPrecedes(a)
+      let bigA = BigString(a)
+      let bigB = BigString(b)
+      expectEqual(bigA < bigB, expected, "\(a.debugDescription) < \(b.debugDescription)")
+      expectEqual(bigB < bigA, reversed, "\(b.debugDescription) < \(a.debugDescription)")
+      expectEqual(bigA[...] < bigB[...], expected, "\(a.debugDescription)[...] < \(b.debugDescription)[...]")
+      expectEqual(bigB[...] < bigA[...], reversed, "\(b.debugDescription)[...] < \(a.debugDescription)[...]")
+    }
+    expectTrue(BigString("\ra") < BigString("\r\n"))
+    expectFalse("\ra" < "\r\n")
+  }
+
   func test_descriptions() {
     let s: BigString = "Café"
     expectEqual(s.description, "Café")
