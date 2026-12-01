@@ -282,7 +282,8 @@ struct TrailingElementsTests {
 
   @Test func paddingOnStackReleasesHeaderWhenBodyThrows() {
     let tracker = LifetimeTracker()
-    let body: (inout TrailingPadding<TrackedHeader>) throws(InitializationError) -> Void = { _ in
+    let body: (inout TrailingPadding<TrackedHeader>) throws(InitializationError) -> Void = {
+      _ throws(InitializationError) in
       #expect(tracker.instances == 1)
       throw InitializationError()
     }
