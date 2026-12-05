@@ -33,8 +33,8 @@ The test runner uses Python's unittest module. Run with `--help` to see all opti
 """
 
 import os
-import sys
 import subprocess
+import sys
 import unittest
 
 
@@ -149,7 +149,7 @@ class TestRigidArrayFormatter(unittest.TestCase):
         self.assertEqual(
             actual.num_children,
             expected.num_children,
-            f"value has the wrong number of children",
+            "value has the wrong number of children",
         )
         for actual_child, expected_child in zip(actual, expected):
             self.assertEqual(
