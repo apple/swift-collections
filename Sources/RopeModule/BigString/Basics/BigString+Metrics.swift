@@ -155,6 +155,9 @@ extension BigString {
         return (distance == 0, true)
       }
       let start = chunk.startIndex
+      // Round down first, so that an index inside the first scalar of the
+      // chunk doesn't step back past the start of the chunk.
+      i = chunk.scalarIndex(roundingDown: i)
       while distance < 0, i > start {
         i = chunk.scalarIndex(before: i)
         distance &+= 1
