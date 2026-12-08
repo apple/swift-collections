@@ -44,8 +44,9 @@ extension _Node.UnsafeHandle {
   /// - Parameters:
   ///   - value: The value to insert or update.
   ///   - key: The key to equate.
-  ///   - updatingKey: If the key is found, `true` keeps the stored key and
-  ///     replaces only the value, while `false` replaces the key as well.
+  ///   - updatingKey: If the key is found, `true` replaces the stored key as
+  ///     well as the value, while `false` keeps the stored key and replaces
+  ///     only the value.
   /// - Returns: A representation of the possible results of the update/insertion.
   @inlinable
   @inline(__always)
@@ -61,6 +62,13 @@ extension _Node.UnsafeHandle {
     if unsafe 0 < insertionIndex && insertionIndex <= self.elementCount &&
         self[keyAt: insertionIndex - 1] == key {
       if updatingKey {
+        let oldElement = unsafe self.exchangeElement(
+          atSlot: insertionIndex - 1,
+          with: (key, value)
+        )
+        
+        return .updated(previousElement: oldElement)
+      } else {
         // TODO: Potential transient ARC traffic here.
         let oldKey = unsafe self.keys.advanced(by: insertionIndex - 1).pointee
 
@@ -73,13 +81,6 @@ extension _Node.UnsafeHandle {
         }
         
         return .updated(previousElement: (oldKey, oldValue))
-      } else {
-        let oldElement = unsafe self.exchangeElement(
-          atSlot: insertionIndex - 1,
-          with: (key, value)
-        )
-        
-        return .updated(previousElement: oldElement)
       }
     }
 

@@ -24,7 +24,7 @@ extension SortedSet {
     self.init()
     
     for element in elements {
-      self._root.updateAnyValue((), forKey: element)
+      self._root.updateAnyValue((), forKey: element, updatingKey: true)
     }
   }
   

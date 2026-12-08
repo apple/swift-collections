@@ -67,7 +67,7 @@ extension SortedDictionary {
     
     set {
       if let newValue = newValue {
-        self._root.updateAnyValue(newValue, forKey: key)
+        self._root.updateAnyValue(newValue, forKey: key, updatingKey: true)
       } else {
         self._root.removeAnyElement(forKey: key)
       }
