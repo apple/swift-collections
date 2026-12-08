@@ -41,6 +41,7 @@ extension _HashNode {
           unsafe try UnsafeHandle.update(res.leaf) {
             let p = unsafe $0.itemPtr(at: res.slot)
             unsafe p.pointee.value = try combine(lp.pointee.value, p.pointee.value)
+            unsafe p.pointee.key = lp.pointee.key // Keep `self`'s instance
           }
         }
         return unsafe c - (res.inserted ? 0 : 1)
@@ -120,6 +121,7 @@ extension _HashNode {
             try unsafe UnsafeHandle.update(r.leaf) {
               let p = unsafe $0.itemPtr(at: r.slot)
               unsafe p.pointee.value = try combine(item.value, p.pointee.value)
+              unsafe p.pointee.key = item.key // Keep `self`'s instance
             }
           }
           unsafe self.insertChild(child, bucket)
@@ -305,6 +307,7 @@ extension _HashNode {
           unsafe try UnsafeHandle.update(res.leaf) {
             let p = unsafe $0.itemPtr(at: res.slot)
             unsafe p.pointee.value = try combine(item.value, p.pointee.value)
+            unsafe p.pointee.key = item.key // Keep `self`'s instance
           }
         }
         assert(self.count > 0) // Singleton case handled up front above
