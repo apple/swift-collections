@@ -11,6 +11,10 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if !COLLECTIONS_SINGLE_MODULE
+import InternalCollectionsUtilities
+#endif
+
 extension Rope {
   @frozen // Not really! This module isn't ABI stable.
   @usableFromInline
@@ -139,12 +143,12 @@ extension Rope._Node {
   @inlinable
   @_transparent
   internal mutating func isUnique() -> Bool {
-    isKnownUniquelyReferenced(&object)
+    _isKnownUniquelyReferenced(&object)
   }
 
   @inlinable
   internal mutating func ensureUnique() {
-    guard !isKnownUniquelyReferenced(&object) else {
+    guard !_isKnownUniquelyReferenced(&object) else {
       return
     }
     self = copy()
