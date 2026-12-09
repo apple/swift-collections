@@ -21,7 +21,7 @@ extension BigString: TextOutputStream {
 @available(SwiftStdlib 6.2, *)
 extension BigString: TextOutputStreamable {
   public func write(to target: inout some TextOutputStream) {
-    for chunk in _rope {
+    for chunk in unsafe _rope {
       let str = String(unsafeUninitializedCapacity: chunk.utf8Count) {
         unsafe $0.initialize(fromContentsOf: chunk._bytes)
       }

@@ -115,14 +115,14 @@ extension BigString.UnicodeScalarView.Iterator: IteratorProtocol {
     guard _index < _base.endIndex else { return nil }
     let ri = _index._rope!
     var ci = _index._chunkIndex
-    let chunk = _base._rope[ri]
+    let chunk = unsafe _base._rope[ri]
     let result = chunk[scalar: ci]
 
     ci = chunk.scalarIndex(after: ci)
     if ci < chunk.endIndex {
       _index = BigString.Index(baseUTF8Offset: _index._utf8BaseOffset, _rope: ri, chunk: ci)
     } else {
-      _index = BigString.Index(
+      _index = unsafe BigString.Index(
         baseUTF8Offset: _index._utf8BaseOffset + chunk.utf8Count,
         _rope: _base._rope.index(after: ri),
         chunk: BigString._Chunk.Index(utf8Offset: 0))

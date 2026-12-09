@@ -14,6 +14,6 @@
 @available(SwiftStdlib 6.2, *)
 extension BigString {
   public func _dump(heightLimit: Int = .max) {
-    _rope._dump(heightLimit: heightLimit)
+    unsafe _rope._dump(heightLimit: heightLimit)
   }
 }

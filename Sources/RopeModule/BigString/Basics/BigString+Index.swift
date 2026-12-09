@@ -192,25 +192,25 @@ extension BigString.Index: CustomStringConvertible {
 @available(SwiftStdlib 6.2, *)
 extension BigString {
   func resolve(_ i: Index, preferEnd: Bool) -> Index {
-    if var ri = i._rope, _rope.isValid(ri) {
+    if var ri = i._rope, unsafe _rope.isValid(ri) {
       if preferEnd {
         guard i.utf8Offset > 0,
               i._chunkIndex.utf8Offset == 0,
               !i._chunkIndex.isUTF16TrailingSurrogate else {
           return i
         }
-        _rope.formIndex(before: &ri)
-        let length = _rope[ri].utf8Count
+        unsafe _rope.formIndex(before: &ri)
+        let length = unsafe _rope[ri].utf8Count
         let ci = _Chunk.Index(utf8Offset: length)
         var j = Index(baseUTF8Offset: i.utf8Offset - length, _rope: ri, chunk: ci)
         j._flags = i._flags
         return j
       }
       guard i.utf8Offset < _utf8Count,
-            i._chunkIndex.utf8Offset == _rope[ri].utf8Count else {
+            unsafe i._chunkIndex.utf8Offset == _rope[ri].utf8Count else {
         return i
       }
-      _rope.formIndex(after: &ri)
+      unsafe _rope.formIndex(after: &ri)
       let ci = _Chunk.Index(utf8Offset: 0)
       var j = Index(baseUTF8Offset: i.utf8Offset, _rope: ri, chunk: ci)
       j._flags = i._flags
@@ -221,7 +221,7 @@ extension BigString {
     // because the +1 doesn't make sense on any endIndex.
     let trailingSurrogate = i._chunkIndex.isUTF16TrailingSurrogate
 
-    let (ri, chunkOffset) = _rope.find(
+    let (ri, chunkOffset) = unsafe _rope.find(
       at: i.utf8Offset,
       in: _UTF8Metric(),
       preferEnd: preferEnd && !trailingSurrogate)

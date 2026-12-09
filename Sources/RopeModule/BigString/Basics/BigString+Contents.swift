@@ -35,10 +35,10 @@ extension BigString {
 
 @available(SwiftStdlib 6.2, *)
 extension BigString {
-  var _characterCount: Int { _rope.summary.characters }
-  var _unicodeScalarCount: Int { _rope.summary.unicodeScalars }
-  var _utf16Count: Int { _rope.summary.utf16 }
-  var _utf8Count: Int { _rope.summary.utf8 }
+  var _characterCount: Int { unsafe _rope.summary.characters }
+  var _unicodeScalarCount: Int { unsafe _rope.summary.unicodeScalars }
+  var _utf16Count: Int { unsafe _rope.summary.utf16 }
+  var _utf8Count: Int { unsafe _rope.summary.utf8 }
 }
 
 @available(SwiftStdlib 6.2, *)
@@ -59,16 +59,16 @@ extension BigString {
     let ropeIndexB = b._rope!
     let chunkIndexA = a._chunkIndex
     let chunkIndexB = b._chunkIndex
-    assert(ropeIndexA != _rope.endIndex) // Handled above
+    unsafe assert(ropeIndexA != _rope.endIndex) // Handled above
 
     var d = 0
     if ropeIndexA == ropeIndexB {
-      d = metric.distance(from: chunkIndexA, to: chunkIndexB, in: _rope[ropeIndexA])
+      unsafe d = metric.distance(from: chunkIndexA, to: chunkIndexB, in: _rope[ropeIndexA])
     } else {
-      d = _rope.distance(from: ropeIndexA, to: ropeIndexB, in: metric)
-      d -= metric.prefixSize(to: chunkIndexA, in: _rope[ropeIndexA])
-      if ropeIndexB != _rope.endIndex {
-        d += metric.prefixSize(to: chunkIndexB, in: _rope[ropeIndexB])
+      unsafe d = _rope.distance(from: ropeIndexA, to: ropeIndexB, in: metric)
+      unsafe d -= metric.prefixSize(to: chunkIndexA, in: _rope[ropeIndexA])
+      if unsafe ropeIndexB != _rope.endIndex {
+        unsafe d += metric.prefixSize(to: chunkIndexB, in: _rope[ropeIndexB])
       }
     }
     return start <= end ? d : -d
@@ -153,7 +153,7 @@ extension BigString {
     var ri = i._rope!
     var ci = i._chunkIndex
     var d = distance
-    var chunk = _rope[ri]
+    var chunk = unsafe _rope[ri]
     let r = metric.formIndex(&ci, offsetBy: &d, in: chunk)
     if r.found {
       return Index(baseUTF8Offset: i._utf8BaseOffset, _rope: ri, chunk: ci)
@@ -164,23 +164,23 @@ extension BigString {
       assert(ci == chunk.endIndex)
       d += metric._nonnegativeSize(of: chunk.summary)
       let start = ri
-      _rope.formIndex(&ri, offsetBy: &d, in: metric, preferEnd: false)
-      if ri == _rope.endIndex {
+      unsafe _rope.formIndex(&ri, offsetBy: &d, in: metric, preferEnd: false)
+      if unsafe ri == _rope.endIndex {
         return endIndex
       }
-      chunk = _rope[ri]
+      unsafe chunk = _rope[ri]
       ci = metric.index(at: d, in: chunk)
-      let base = i._utf8BaseOffset + _rope.distance(from: start, to: ri, in: _UTF8Metric())
+      let base = unsafe i._utf8BaseOffset + _rope.distance(from: start, to: ri, in: _UTF8Metric())
       return Index(baseUTF8Offset: base, _rope: ri, chunk: ci)
     }
 
     assert(distance <= 0)
     assert(ci == chunk.startIndex)
     let start = ri
-    _rope.formIndex(&ri, offsetBy: &d, in: metric, preferEnd: false)
-    chunk = _rope[ri]
+    unsafe _rope.formIndex(&ri, offsetBy: &d, in: metric, preferEnd: false)
+    unsafe chunk = _rope[ri]
     ci = metric.index(at: d, in: chunk)
-    let base = i._utf8BaseOffset + _rope.distance(from: start, to: ri, in: _UTF8Metric())
+    let base = unsafe i._utf8BaseOffset + _rope.distance(from: start, to: ri, in: _UTF8Metric())
     return Index(baseUTF8Offset: base, _rope: ri, chunk: ci)
   }
 
@@ -271,10 +271,10 @@ extension BigString {
     let i = resolve(i, preferEnd: false)
     let ri = i._rope!
     var ci = i._chunkIndex
-    let chunk = _rope[ri]
+    let chunk = unsafe _rope[ri]
     ci.utf8Offset += 1
     if ci == chunk.endIndex {
-      return Index(
+      return unsafe Index(
         baseUTF8Offset: i._utf8BaseOffset + chunk.utf8Count,
         _rope: _rope.index(after: ri),
         chunk: BigString._Chunk.Index(utf8Offset: 0))
@@ -309,8 +309,8 @@ extension BigString {
         _rope: ri,
         chunkOffset: ci.utf8Offset &- 1)
     }
-    _rope.formIndex(before: &ri)
-    let chunk = _rope[ri]
+    unsafe _rope.formIndex(before: &ri)
+    let chunk = unsafe _rope[ri]
     return Index(
       baseUTF8Offset: i._utf8BaseOffset - chunk.utf8Count,
       _rope: ri,
@@ -333,7 +333,7 @@ extension BigString {
 
     var ri = i._rope!
     let ci = i._chunkIndex
-    var chunk = _rope[ri]
+    var chunk = unsafe _rope[ri]
     if chunk.hasBreaks {
       let first = chunk.firstBreak
       let last = chunk.lastBreak
@@ -350,9 +350,9 @@ extension BigString {
     }
 
     var baseOffset = i._utf8BaseOffset
-    while ri > self._rope.startIndex {
-      self._rope.formIndex(before: &ri)
-      chunk = self._rope[ri]
+    while unsafe ri > self._rope.startIndex {
+      unsafe self._rope.formIndex(before: &ri)
+      unsafe chunk = self._rope[ri]
       baseOffset -= chunk.utf8Count
       if chunk.hasBreaks { break }
     }
@@ -369,7 +369,7 @@ extension BigString {
     let start = self.resolve(i, preferEnd: false)
     guard !i._chunkIndex.isKnownScalarAligned else { return resolve(i, preferEnd: false) }
     let ri = start._rope!
-    let chunk = self._rope[ri]
+    let chunk = unsafe self._rope[ri]
     let ci = chunk.scalarIndex(roundingDown: start._chunkIndex)
     return Index(baseUTF8Offset: start._utf8BaseOffset, _rope: ri, chunk: ci)._knownScalarAligned()
   }
@@ -433,7 +433,7 @@ extension BigString {
 
     var ri = start._rope!
     var ci = start._chunkIndex
-    var chunk = _rope[ri]
+    var chunk = unsafe _rope[ri]
 
     // Fast path: The entire character lives within the chunk
     if chunk.hasBreaks, (chunk.firstBreak..<chunk.lastBreak).contains(ci) {
@@ -452,12 +452,12 @@ extension BigString {
     var base = start.utf8Offset + chunk.suffix.count
 
     while true {
-      _rope.formIndex(after: &ri)
-      guard ri < _rope.endIndex else {
+      unsafe _rope.formIndex(after: &ri)
+      guard unsafe ri < _rope.endIndex else {
         ci = _Chunk.Index(utf8Offset: 0)
         break
       }
-      chunk = _rope[ri]
+      unsafe chunk = _rope[ri]
 
       s.append(copying: chunk.prefix)
       base += chunk.prefix.count
@@ -482,7 +482,7 @@ extension BigString {
   subscript(_utf8 index: Index) -> UInt8 {
     precondition(index < endIndex, "Index out of bounds")
     let index = resolve(index, preferEnd: false)
-    return _rope[index._rope!][utf8: index._chunkIndex]
+    return unsafe _rope[index._rope!][utf8: index._chunkIndex]
   }
 
   subscript(_utf8 offset: Int) -> UInt8 {
@@ -494,7 +494,7 @@ extension BigString {
   subscript(_utf16 index: Index) -> UInt16 {
     precondition(index < endIndex, "Index out of bounds")
     let index = resolve(index, preferEnd: false)
-    return _rope[index._rope!][utf16: index._chunkIndex]
+    return unsafe _rope[index._rope!][utf16: index._chunkIndex]
   }
 
   subscript(_utf16 offset: Int) -> UInt16 {
@@ -515,7 +515,7 @@ extension BigString {
   subscript(_unicodeScalar index: Index) -> Unicode.Scalar {
     precondition(index < endIndex, "Index out of bounds")
     let index = resolve(index, preferEnd: false)
-    return _rope[index._rope!][scalar: index._chunkIndex]
+    return unsafe _rope[index._rope!][scalar: index._chunkIndex]
   }
 
   subscript(_unicodeScalar offset: Int) -> Unicode.Scalar {
@@ -548,10 +548,10 @@ extension BigString {
 
     unsafe body(_rope[ri]._bytes.extracting(start._chunkIndex.utf8Offset...))
 
-    _rope.formIndex(after: &ri)
+    unsafe _rope.formIndex(after: &ri)
     while ri < endRopeIndex {
       unsafe body(_rope[ri]._bytes)
-      _rope.formIndex(after: &ri)
+      unsafe _rope.formIndex(after: &ri)
     }
 
     unsafe body(_rope[ri]._bytes.extracting(..<end._chunkIndex.utf8Offset))

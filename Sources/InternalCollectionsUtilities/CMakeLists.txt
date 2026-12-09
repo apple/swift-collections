@@ -36,6 +36,7 @@ target_sources(${module_name} PRIVATE
   "Debugging.swift"
   "Descriptions.swift"
   "Immortalize.swift"
+  "IsKnownUniquelyReferenced.swift"
   "Iterable+CopyContents.swift"
   "Iterable+Equality.swift"
   "LifetimeOverride.swift"

@@ -30,7 +30,7 @@ BUILD_LIBRARY_FOR_DISTRIBUTION = NO
 
 SWIFT_PACKAGE_NAME = swift-collections
 
-SWIFT_VERSION = 5.10 // FIXME: _modify accessors in RopeModule seem to be broken in Swift 6 mode
+SWIFT_VERSION = 6
 
 SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 OTHER_SWIFT_FLAGS = $(inherited) \

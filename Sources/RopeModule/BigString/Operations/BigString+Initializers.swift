@@ -19,7 +19,7 @@ extension BigString {
     while let chunk = ingester.nextWellSizedChunk() {
       builder.insertBeforeTip(chunk)
     }
-    self._rope = builder.finalize()
+    unsafe self._rope = builder.finalize()
   }
 
   internal init(_from input: some Sequence<Character>) {
@@ -62,13 +62,13 @@ extension BigString {
     _from other: Self,
     in range: Range<Index>
   ) {
-    self._rope = other._rope.extract(
+    unsafe self._rope = other._rope.extract(
       from: range.lowerBound.utf8Offset,
       to: range.upperBound.utf8Offset,
       in: _UTF8Metric())
     var old = other._breakState(upTo: range.lowerBound)
     var new = _CharacterRecognizer()
-    _ = self._rope.resyncBreaks(old: &old, new: &new)
+    _ = unsafe self._rope.resyncBreaks(old: &old, new: &new)
   }
 
   internal init(
@@ -76,12 +76,12 @@ extension BigString {
     in range: Range<Index>,
     state: inout _CharacterRecognizer
   ) {
-    self._rope = other._rope.extract(
+    unsafe self._rope = other._rope.extract(
       from: range.lowerBound.utf8Offset,
       to: range.upperBound.utf8Offset,
       in: _UTF8Metric())
     var old = other._breakState(upTo: range.lowerBound)
-    self._rope.resyncBreaksToEnd(old: &old, new: &state)
+    unsafe self._rope.resyncBreaksToEnd(old: &old, new: &state)
   }
 }
 
@@ -96,7 +96,7 @@ extension String {
     self.init(unsafeUninitializedCapacity: big._utf8Count) {
       var buffer = unsafe $0
 
-      for chunk in big._rope {
+      for chunk in unsafe big._rope {
         let result = unsafe buffer.initialize(fromContentsOf: chunk._bytes)
         unsafe buffer = buffer.extracting(result...)
       }
@@ -133,12 +133,12 @@ extension String {
       var result = unsafe dest.initialize(fromContentsOf: src)
       unsafe dest = dest.extracting(result...)
 
-      var i = big._rope.index(after: startRopeIndex)
+      var i = unsafe big._rope.index(after: startRopeIndex)
       while i < endRopeIndex {
         let initialized = unsafe dest.initialize(fromContentsOf: big._rope[i]._bytes)
         result += initialized
         unsafe dest = dest.extracting(initialized...)
-        big._rope.formIndex(after: &i)
+        unsafe big._rope.formIndex(after: &i)
       }
 
       unsafe src = big._rope[endRopeIndex]._bytes.extracting(..<end._chunkIndex.utf8Offset)

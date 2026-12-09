@@ -21,6 +21,6 @@ public struct BigString: Sendable {
   var _rope: _Rope
 
   internal init(_rope: _Rope) {
-    self._rope = _rope
+    unsafe self._rope = _rope
   }
 }

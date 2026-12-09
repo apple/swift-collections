@@ -80,7 +80,7 @@ extension BigString {
     let startState = _breakState(upTo: range.lowerBound)
     let endState = _breakState(upTo: range.upperBound)
 
-    let b = _rope.builder(removing: lower ..< upper, in: _UTF8Metric())
+    let b = unsafe _rope.builder(removing: lower ..< upper, in: _UTF8Metric())
     return Builder(base: b, prefixEndState: startState, suffixStartState: endState)
   }
 }
