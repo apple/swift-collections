@@ -29,7 +29,8 @@ extension BigString: Comparable {
   /// `false`.
   public static func < (left: Self, right: Self) -> Bool {
     // This deliberately compares `Character`s one by one rather than normalizing the whole
-    // string: Unicode doesn't promise that normalization distributes over grapheme breaks.
+    // string: Unicode doesn't promise that normalization distributes over grapheme breaks
+    // if the segmentation rules are tailored to local needs.
     if left.isIdentical(to: right) { return false }
     // FIXME: Even if we keep doing characterwise comparisons, we should skip over shared subtrees.
     var it1 = left.makeIterator()
