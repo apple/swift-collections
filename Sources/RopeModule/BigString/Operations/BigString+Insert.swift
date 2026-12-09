@@ -31,7 +31,7 @@ extension BigString {
     var ingester = _ingester(forInserting: other, at: index, allowForwardPeek: false)
     var ri = index._rope!
     var ci = index._chunkIndex
-    let r = _rope.update(at: &ri) { $0.insert(from: &ingester, at: ci) }
+    let r = unsafe _rope.update(at: &ri) { $0.insert(from: &ingester, at: ci) }
     switch r {
     case let .inline(r):
       assert(ingester.isAtEnd)
@@ -41,8 +41,8 @@ extension BigString {
       resyncBreaks(startingAt: i, old: &r.old, new: &r.new)
     case let .split(spawn: spawn, endStates: r):
       assert(ingester.isAtEnd)
-      _rope.formIndex(after: &ri)
-      _rope.insert(spawn, at: ri)
+      unsafe _rope.formIndex(after: &ri)
+      unsafe _rope.insert(spawn, at: ri)
       guard var r = r else { break }
       let i = Index(_utf8Offset: index.utf8Offset + r.increment, _rope: ri, chunkOffset: spawn.utf8Count)
       resyncBreaks(startingAt: i, old: &r.old, new: &r.new)
@@ -66,7 +66,7 @@ extension BigString {
       self.prepend(contentsOf: other)
       return
     }
-    if other._rope.isSingleton {
+    if unsafe other._rope.isSingleton {
       // Fast path when `other` is tiny.
       insert(contentsOf: other[...], at: index)
       return

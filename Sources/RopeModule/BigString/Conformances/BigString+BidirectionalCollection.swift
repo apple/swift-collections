@@ -16,7 +16,7 @@ extension BigString: BidirectionalCollection {
   public typealias SubSequence = BigSubstring
 
   public var isEmpty: Bool {
-    _rope.summary.isZero
+    unsafe _rope.summary.isZero
   }
 
   public var startIndex: Index {

@@ -37,7 +37,7 @@ extension BigString {
     let start = _unicodeScalarIndex(roundingDown: i)
     let ropeIndex = start._rope!
     let chunkIndex = start._chunkIndex
-    let chunk = _rope[ropeIndex]
+    let chunk = unsafe _rope[ropeIndex]
     let scalar = chunk[scalar: chunkIndex]
     let next = chunk.scalarIndex(after: chunkIndex)
     let end = Index(baseUTF8Offset: start._utf8BaseOffset, _rope: ropeIndex, chunk: next)

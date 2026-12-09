@@ -78,14 +78,14 @@ extension BigString.UTF8View.Iterator: IteratorProtocol {
     // Hand-optimized from `_base.subscript(utf8:)` and `_base.utf8Index(after:)`.
     let ri = _index._rope!
     var ci = _index._chunkIndex
-    let chunk = _base._rope[ri]
+    let chunk = unsafe _base._rope[ri]
     let result = chunk[utf8: ci]
 
     ci.utf8Offset += 1
     if ci < chunk.endIndex {
       _index = BigString.Index(baseUTF8Offset: _index._utf8BaseOffset, _rope: ri, chunk: ci)
     } else {
-      _index = BigString.Index(
+      _index = unsafe BigString.Index(
         baseUTF8Offset: _index._utf8BaseOffset + chunk.utf8Count,
         _rope: _base._rope.index(after: ri),
         chunk: BigString._Chunk.Index(utf8Offset: 0))
@@ -106,7 +106,7 @@ extension BigString.UTF8View.Iterator: IteratorProtocol {
     var ci = _index._chunkIndex.utf8Offset
     var utf8Offset = _index.utf8Offset
 
-    let chunk = _base._rope[ri]
+    let chunk = unsafe _base._rope[ri]
     let slice = unsafe chunk._bytes[ci...].prefix(maximumCount)
     assert(unsafe !slice.isEmpty)
     let (consumed, result) = unsafe body(UnsafeBufferPointer(rebasing: slice))
@@ -118,7 +118,7 @@ extension BigString.UTF8View.Iterator: IteratorProtocol {
     if haveMore {
       _index = BigString.Index(_utf8Offset: utf8Offset, _rope: ri, chunkOffset: ci)
     } else {
-      _index = BigString.Index(
+      _index = unsafe BigString.Index(
         baseUTF8Offset: _index._utf8BaseOffset + chunk.span.count,
         _rope: _base._rope.index(after: ri),
         chunk: BigString._Chunk.Index(utf8Offset: 0))

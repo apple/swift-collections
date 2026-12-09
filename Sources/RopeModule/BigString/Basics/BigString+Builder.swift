@@ -97,19 +97,19 @@ extension BigString.Builder {
 
   mutating func append(_ other: __owned BigString) {
     var state = _CharacterRecognizer()
-    append(other._rope, state: &state)
+    unsafe append(other._rope, state: &state)
   }
 
   mutating func append(_ other: __owned BigString, in range: Range<BigString.Index>) {
     let extract = BigString(other, in: range, state: &self.prefixEndState)
-    self.base.insertBeforeTip(extract._rope)
+    unsafe self.base.insertBeforeTip(extract._rope)
   }
 
   mutating func append(_ other: __owned _Rope, state: inout _CharacterRecognizer) {
     guard !other.isEmpty else { return }
     var other = BigString(_rope: other)
-    other._rope.resyncBreaksToEnd(old: &state, new: &self.prefixEndState)
-    self.base.insertBeforeTip(other._rope)
+    unsafe other._rope.resyncBreaksToEnd(old: &state, new: &self.prefixEndState)
+    unsafe self.base.insertBeforeTip(other._rope)
   }
 
   mutating func append(from ingester: inout _Ingester) {

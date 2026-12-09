@@ -14,7 +14,7 @@
 @available(SwiftStdlib 6.2, *)
 extension BigString {
   public func isIdentical(to other: Self) -> Bool {
-    self._rope.isIdentical(to: other._rope)
+    unsafe self._rope.isIdentical(to: other._rope)
   }
 }
 
@@ -48,7 +48,7 @@ extension BigString {
   /// value indicating whether `left` is equal to `right`.
   internal static func utf8IsEqual(_ left: Self, to right: Self) -> Bool {
     if left.isIdentical(to: right) { return true }
-    guard left._rope.summary == right._rope.summary else { return false }
+    guard unsafe left._rope.summary == right._rope.summary else { return false }
 
     // FIXME: Implement a structural comparison that ignores shared subtrees when possible.
     // This is somewhat tricky as this is only possible to do when the shared subtrees start

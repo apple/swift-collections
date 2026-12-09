@@ -36,7 +36,7 @@ extension BigString {
 
   /// Feed the UTF-8 encoding of `self` into hasher, with a terminating byte.
   internal func hashUTF8(into hasher: inout Hasher) {
-    for chunk in self._rope {
+    for chunk in unsafe self._rope {
       unsafe hasher.combine(bytes: UnsafeRawBufferPointer(chunk._bytes))
     }
     hasher.combine(0xFF as UInt8)

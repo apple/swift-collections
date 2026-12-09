@@ -24,9 +24,9 @@ extension BigString {
     let index = resolve(index, preferEnd: true)
     let ropeIndex = index._rope!
     let chunkIndex = index._chunkIndex
-    let chunk = _rope[ropeIndex]
+    let chunk = unsafe _rope[ropeIndex]
 
-    guard ropeIndex > _rope.startIndex || chunkIndex > chunk.startIndex else {
+    guard unsafe ropeIndex > _rope.startIndex || chunkIndex > chunk.startIndex else {
       return _CharacterRecognizer()
     }
 
@@ -43,20 +43,20 @@ extension BigString {
     }
     // Find chunk that includes the start of the character.
     var ri = ropeIndex
-    while ri > _rope.startIndex {
-      _rope.formIndex(before: &ri)
-      if _rope[ri].hasBreaks { break }
+    while unsafe ri > _rope.startIndex {
+      unsafe _rope.formIndex(before: &ri)
+      if unsafe _rope[ri].hasBreaks { break }
     }
     precondition(ri < ropeIndex)
 
     // Collect grapheme breaking state.
-    let startOfCharChunk = _rope[ri]
+    let startOfCharChunk = unsafe _rope[ri]
     var state = _CharacterRecognizer(partialCharacter: startOfCharChunk.suffix)
-    _rope.formIndex(after: &ri)
+    unsafe _rope.formIndex(after: &ri)
     while ri < ropeIndex {
-      let nextChunk = _rope[ri]
+      let nextChunk = unsafe _rope[ri]
       state.consumePartialCharacter(nextChunk.utf8Span)
-      _rope.formIndex(after: &ri)
+      unsafe _rope.formIndex(after: &ri)
     }
     state.consumePartialCharacter(chunk.utf8Span(from: chunk.startIndex, to: chunkIndex))
     return state
@@ -77,7 +77,7 @@ extension BigString {
     let i = resolve(index, preferEnd: false)
     var ropeIndex = i._rope!
     var chunkIndex = i._chunkIndex
-    let end = _rope.mutatingForEach(from: &ropeIndex) { chunk in
+    let end = unsafe _rope.mutatingForEach(from: &ropeIndex) { chunk in
       let start = chunkIndex
       chunkIndex = BigString._Chunk.Index(utf8Offset: 0)
       if let i = chunk.resyncBreaks(startingAt: start, old: &old, new: &new) {

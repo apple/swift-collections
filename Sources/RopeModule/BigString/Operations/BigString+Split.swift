@@ -32,9 +32,9 @@ extension BigString {
   }
 
   mutating func _ropeBuilder(at index: Index) -> _Rope.Builder {
-    if let ri = index._rope, _rope.isValid(ri) {
-      return _rope.split(at: ri, index._chunkIndex)
+    if let ri = index._rope, unsafe _rope.isValid(ri) {
+      return unsafe _rope.split(at: ri, index._chunkIndex)
     }
-    return _rope.builder(splittingAt: index.utf8Offset, in: _UTF8Metric())
+    return unsafe _rope.builder(splittingAt: index.utf8Offset, in: _UTF8Metric())
   }
 }
