@@ -29,6 +29,14 @@
           "tasks": [
             "RigidSet<Int> remove",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "update",
+          "tasks": [
+            "RigidSet<Int> update(with:), existing",
+            "RigidSet<Int> update(with:), insert",
+          ]
         }
       ]
     },
@@ -58,6 +66,14 @@
           "title": "remove",
           "tasks": [
             "UniqueSet<Int> remove",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update",
+          "tasks": [
+            "UniqueSet<Int> update(with:), existing",
+            "UniqueSet<Int> update(with:), insert",
           ]
         }
       ]
@@ -103,6 +119,24 @@
             "Set<Int> remove",
             "RigidSet<Int> remove",
             "UniqueSet<Int> remove",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update-existing",
+          "tasks": [
+            "Set<Int> update(with:), existing",
+            "RigidSet<Int> update(with:), existing",
+            "UniqueSet<Int> update(with:), existing",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update-insert",
+          "tasks": [
+            "Set<Int> update(with:), insert",
+            "RigidSet<Int> update(with:), insert",
+            "UniqueSet<Int> update(with:), insert",
           ]
         }
       ]

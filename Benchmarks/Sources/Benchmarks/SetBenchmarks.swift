@@ -480,6 +480,38 @@ extension Benchmark {
       }
     }
     
+
+    self.add(
+      title: "Set<Int> update(with:), existing",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = Set(input)
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: i) != nil)
+          }
+        }
+        precondition(set.count == input.count)
+        blackHole(set)
+      }
+    }
+
+    self.add(
+      title: "Set<Int> update(with:), insert",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = Set(input)
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: input.count + i) == nil)
+          }
+        }
+        precondition(set.count == 2 * input.count)
+        blackHole(set)
+      }
+    }
     self.add(
       title: "Set<Int> equality, unique",
       input: Int.self

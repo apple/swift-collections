@@ -107,6 +107,46 @@ extension Benchmark {
         blackHole(set)
       }
     }
+
+    self.add(
+      title: "UniqueSet<Int> update(with:), existing",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = {
+          var s = UniqueSet<Int>(minimumCapacity: input.count)
+          for i in input { s.insert(i) }
+          return s
+        }()
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: i) != nil)
+          }
+        }
+        precondition(set.count == input.count)
+        blackHole(set)
+      }
+    }
+
+    self.add(
+      title: "UniqueSet<Int> update(with:), insert",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = {
+          var s = UniqueSet<Int>(minimumCapacity: input.count)
+          for i in input { s.insert(i) }
+          return s
+        }()
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: input.count + i) == nil)
+          }
+        }
+        precondition(set.count == 2 * input.count)
+        blackHole(set)
+      }
+    }
 #endif
   }
 }
