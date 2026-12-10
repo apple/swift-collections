@@ -55,21 +55,22 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     let keys = unsafe _keyBuf
     let values = unsafe _valueBuf
     let seed = self._keys._seed
-    var newBucket: _Bucket? = nil
     let bucket = unsafe self._keys._table.insertNew_Large(
       hashValue: hashValue,
       hashGenerator: {
         unsafe keys[$0]._rawHashValue(seed: seed)
       },
-      swapper: { bucket in
-        // The first swap puts the new item in its final place.
-        if newBucket == nil { newBucket = bucket }
-        unsafe swap(&key, &keys[bucket])
-        unsafe swap(&value, &values[bucket])
+      mover: {
+        unsafe keys._initializeElement(at: $1, to: keys._ptr(at: $0).move())
+        unsafe values._initializeElement(at: $1, to: values._ptr(at: $0).move())
+      },
+      swapper: {
+        unsafe swap(&keys[$0], &keys[$1])
+        unsafe swap(&values[$0], &values[$1])
       })
     unsafe keys.initializeElement(at: bucket.offset, to: key)
     unsafe values.initializeElement(at: bucket.offset, to: value)
-    return newBucket ?? bucket
+    return bucket
   }
 
   

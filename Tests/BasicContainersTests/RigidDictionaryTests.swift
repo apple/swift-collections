@@ -540,6 +540,31 @@ class RigidDictionaryTests: CollectionTestCase {
     }
   }
   
+  func test_churn_full() {
+    // Repeatedly remove and insert items in a full table. This builds up
+    // tombstones, which exercises in-place rehashing.
+    withEvery("seed", in: 0 ..< 50) { seed in
+      withEvery("scale", in: _HTable.minimumScale ..< _HTable.minimumScale + 4) { scale in
+        let count = _HTable.maximumCapacity(forScale: scale)
+        let key = { (i: Int) in seed &* 1_000_003 &+ i }
+        var d = RigidDictionary<Int, Int>(capacity: count)
+        for i in 0 ..< count {
+          expectNil(d.insertValue(i, forKey: key(i)))
+        }
+        withEvery("i", in: 0 ..< 4 * count) { i in
+          expectEqual(d.removeValue(forKey: key(i)), i)
+          expectNil(d.insertValue(count + i, forKey: key(count + i)))
+          expectTrue(d._checkInvariants())
+        }
+        expectEqual(d.count, count)
+        withEvery("i", in: 0 ..< 5 * count) { i in
+          let v = d.withValue(forKey: key(i)) { $0 }
+          expectEqual(v, i >= 4 * count ? i : nil)
+        }
+      }
+    }
+  }
+
   func test_removeAll() {
     typealias Key = LifetimeTracked<Int>
     typealias Value = LifetimeTracked<String>

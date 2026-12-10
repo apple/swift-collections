@@ -44,8 +44,6 @@ extension _HTable {
   package mutating func migrateItems_Large(
     from source: inout _HTable,
     selector: (Bucket) -> Int,
-    hashGenerator: (Bucket) -> Int,
-    swapper: (Bucket) -> Void,
     finalizer: (Bucket) -> Void,
   ) {
     assert(self.isEmpty)
@@ -59,10 +57,9 @@ extension _HTable {
       var src = next.lowerBound
       while src < next.upperBound {
         let hashValue = selector(src)
-        let dst = self.insertNew_Large(
-          hashValue: hashValue,
-          hashGenerator: hashGenerator,
-          swapper: swapper)
+        // The target table has no tombstones, and it has enough capacity,
+        // so this never needs to rehash.
+        let dst = self._claimFreeBucket(forHashValue: hashValue)!
         finalizer(dst)
         src._offset &+= 1
       }

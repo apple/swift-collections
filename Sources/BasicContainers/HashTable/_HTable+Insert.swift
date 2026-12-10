@@ -28,63 +28,160 @@ extension _HTable {
   }
 
 
+  /// The maximum number of buckets that may be occupied or deleted at any
+  /// time in a large table. Insertions that would exceed this limit first
+  /// purge tombstones by rehashing the table in place.
+  ///
+  /// This leaves at least 1/16th of buckets empty. Given our maximum load
+  /// factor of 7/8, this also guarantees room for at least `bucketCount / 16`
+  /// tombstones between rehashes, so that repeatedly removing and inserting
+  /// items in a full table costs amortized O(1) time per operation.
+  @_alwaysEmitIntoClient
+  @_transparent
+  internal var _maxUsedBucketCount: Int {
+    Int(bitPattern: bucketCount &- bucketCount &>> 4)
+  }
+
+  /// Mark a free bucket as occupied by a new item with the specified hash
+  /// value, and return it. The new item isn't already in the table.
+  ///
+  /// - Parameter hashGenerator: A closure that returns the hash value of the
+  ///    item in an occupied bucket.
+  /// - Parameter mover: A closure that moves the item in the first bucket
+  ///    into the (uninitialized) second bucket.
+  /// - Parameter swapper: A closure that swaps the items in two occupied
+  ///    buckets.
+  /// - Returns: The bucket the caller must initialize with the new item.
   @usableFromInline
   internal mutating func insertNew_Large(
     hashValue: Int,
     hashGenerator: (Bucket) -> Int,
-    swapper: (Bucket) -> Void,
+    mover: (Bucket, Bucket) -> Void,
+    swapper: (Bucket, Bucket) -> Void,
   ) -> Bucket {
     assert(!isSmall)
     assert(!isFull)
+    if let bucket = _claimFreeBucket(forHashValue: hashValue) {
+      return bucket
+    }
+    rehashInPlace(hashGenerator: hashGenerator, mover: mover, swapper: swapper)
+    return _claimFreeBucket(forHashValue: hashValue)!
+  }
 
-#if COLLECTIONS_NO_ROBIN_HOOD_HASHING
-    let ideal = idealBucket(forHashValue: hashValue)
-    let bitmap = self.bitmap
-    var actual = bitmap.collisionChainEnd(from: ideal)
-    if actual._offset >= self.bucketCount {
-      actual = bitmap.collisionChainEnd(from: Bucket(offset: 0))
-    }
-    bitmap.setControlByte(
-      at: actual, to: Self.tag(forHashValue: hashValue))
-    let probeLength = self.probeLength(from: ideal, to: actual)
-    _maxProbeLength = Swift.max(_maxProbeLength, probeLength)
-    _count &+= 1
-    return actual
-#else
-    var b = idealBucket(forHashValue: hashValue)
-    var probeLength = 1
-    // The control byte of the item we're currently trying to place.
-    var tag = Self.tag(forHashValue: hashValue)
-    if bitmap.isOccupied(b) {
-      // Shortcut: In the first iteration, we're at the minimum possible probe
-      // length, so there is no possible way we'd replace the current item.
-      // There is no point hashing it.
-      self.wrapBucket(after: &b)
-      probeLength &+= 1
-    }
-    while bitmap.isOccupied(b) {
-      let oldHashValue = hashGenerator(b)
-      let oldProbeLength = self.probeLength(
-        forHashValue: oldHashValue,
-        in: b)
-      if probeLength > oldProbeLength {
-        swapper(b)
-        bitmap.setControlByte(at: b, to: tag)
-        tag = Self.tag(forHashValue: oldHashValue)
-        if probeLength > _maxProbeLength {
-          _maxProbeLength = probeLength
+  /// Mark the first free bucket along the probe sequence for the given hash
+  /// value as occupied, and return it. Returns nil without changing anything
+  /// if this would require using an empty bucket beyond
+  /// `_maxUsedBucketCount`.
+  @usableFromInline
+  internal mutating func _claimFreeBucket(
+    forHashValue hashValue: Int
+  ) -> Bucket? {
+    assert(!isSmall)
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    let mask = bucketCount &- 1
+    var start = idealBucket(forHashValue: hashValue)._offset
+    var stride: UInt = 0
+    var probes = 1
+    while true {
+      let free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+      if free != 0 {
+        let i = UInt(bitPattern: free.trailingZeroBitCount &>> 3)
+        let bucket = Bucket(offset: (start &+ i) & mask)
+        if unsafe bytes[bucket.offset] == Self.deletedControlByte {
+          _tombstoneCount &-= 1
+        } else if count &+ _tombstoneCount >= _maxUsedBucketCount {
+          return nil
         }
-        probeLength = oldProbeLength
+        bitmap.setControlByte(
+          at: bucket, to: Self.tag(forHashValue: hashValue))
+        unsafe _count &+= 1
+        if probes > _maxProbeLength { _maxProbeLength = probes }
+        return bucket
       }
-      self.wrapBucket(after: &b)
-      probeLength &+= 1
+      stride &+= UInt(bitPattern: Self.groupWidth)
+      start = (start &+ stride) & mask
+      probes &+= 1
     }
-    bitmap.setControlByte(at: b, to: tag)
-    unsafe _count &+= 1
-    if probeLength > _maxProbeLength {
-      _maxProbeLength = probeLength
+  }
+
+  /// Purge all tombstones by rehashing every item in place, without
+  /// allocating new storage.
+  ///
+  /// This uses the algorithm from Abseil's `drop_deletes_without_resize`.
+  /// We first mark every occupied bucket as deleted (meaning "not yet
+  /// placed"), and every other bucket as empty. Then we visit each unplaced
+  /// item, and find the first free bucket along its probe sequence:
+  ///
+  /// - If that bucket is in the same group as the item's current bucket,
+  ///   the item can stay where it is.
+  /// - If it's empty, we move the item there.
+  /// - Otherwise it holds another unplaced item; we swap the two items, then
+  ///   repeat the process for the item we just swapped in.
+  @usableFromInline
+  internal mutating func rehashInPlace(
+    hashGenerator: (Bucket) -> Int,
+    mover: (Bucket, Bucket) -> Void,
+    swapper: (Bucket, Bucket) -> Void,
+  ) {
+    assert(!isSmall)
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    let n = Int(bitPattern: bucketCount)
+    let mask = bucketCount &- 1
+    let w = UInt(bitPattern: Self.groupWidth)
+    for i in 0 ..< n {
+      let isOccupied = unsafe bytes[i] & 0x80 != 0
+      unsafe bytes[i] = isOccupied ? Self.deletedControlByte : Self.emptyControlByte
     }
-    return b
-#endif
+    for i in 0 ..< Self.groupWidth {
+      unsafe bytes[n &+ i] = bytes[i]
+    }
+    _tombstoneCount = 0
+    _maxProbeLength = 0
+
+    var i = 0
+    while i < n {
+      guard unsafe bytes[i] == Self.deletedControlByte else {
+        i &+= 1
+        continue
+      }
+      let bucket = Bucket(offset: i)
+      let hashValue = hashGenerator(bucket)
+      let tag = Self.tag(forHashValue: hashValue)
+      let ideal = idealBucket(forHashValue: hashValue)._offset
+
+      // Find the first free bucket along the probe sequence.
+      var start = ideal
+      var stride: UInt = 0
+      var probes = 1
+      var free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+      while free == 0 {
+        stride &+= w
+        start = (start &+ stride) & mask
+        probes &+= 1
+        free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+      }
+      let target = Bucket(
+        offset: (start &+ UInt(bitPattern: free.trailingZeroBitCount &>> 3)) & mask)
+      if probes > _maxProbeLength { _maxProbeLength = probes }
+
+      // Probe groups partition offsets from the ideal bucket into
+      // `groupWidth`-sized blocks.
+      let currentBlock = ((bucket._offset &- ideal) & mask) / w
+      let targetBlock = ((target._offset &- ideal) & mask) / w
+      if currentBlock == targetBlock {
+        bitmap.setControlByte(at: bucket, to: tag)
+        i &+= 1
+      } else if unsafe bytes[target.offset] == Self.emptyControlByte {
+        mover(bucket, target)
+        bitmap.setControlByte(at: target, to: tag)
+        bitmap.setControlByte(at: bucket, to: Self.emptyControlByte)
+        i &+= 1
+      } else {
+        // `target` holds another unplaced item. Swap them, then process the
+        // swapped-in item next.
+        swapper(bucket, target)
+        bitmap.setControlByte(at: target, to: tag)
+      }
+    }
   }
 }

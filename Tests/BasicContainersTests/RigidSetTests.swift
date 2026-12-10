@@ -645,6 +645,36 @@ class RigidSetTests: CollectionTestCase {
       }
     }
   }
+
+  func test_churn_full() {
+    // Repeatedly remove and insert items in a full table. This builds up
+    // tombstones, which exercises in-place rehashing.
+    var rehashCount = 0
+    withEvery("seed", in: 0 ..< 200) { seed in
+      withEvery("scale", in: _HTable.minimumScale ..< _HTable.minimumScale + 4) { scale in
+        let count = _HTable.maximumCapacity(forScale: scale)
+        var set = RigidSet<Pair>(capacity: count)
+        for i in 0 ..< count {
+          expectNil(set.insert(Pair(seed, i)))
+        }
+        withEvery("i", in: 0 ..< 4 * count) { i in
+          expectEqual(set.remove(Pair(seed, i)), Pair(seed, i))
+          let tombstones = unsafe set._table._tombstoneCount
+          expectNil(set.insert(Pair(seed, count + i)))
+          if unsafe set._table._tombstoneCount < tombstones - 1 {
+            rehashCount += 1
+          }
+          expectConsistentSet(set)
+        }
+        expectEqual(set.count, count)
+        withEvery("i", in: 0 ..< 5 * count) { i in
+          expectEqual(set.contains(Pair(seed, i)), i >= 4 * count)
+        }
+      }
+    }
+    expectGreaterThan(rehashCount, 0)
+  }
+
   func test_hashable() {
     let contents: [[Int]] = [[], [0], [1], [0, 1], [1, 0], [0, 1, 2], Array(0 ..< 50)]
     withEvery("i", in: contents.indices) { i in

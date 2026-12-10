@@ -68,12 +68,6 @@ extension RigidSet where Element: ~Copyable {
         unsafe src = source + $0.offset
         return unsafe src.pointee._rawHashValue(seed: seed)
       },
-      hashGenerator: {
-        unsafe target[$0.offset]._rawHashValue(seed: seed)
-      },
-      swapper: {
-        unsafe swap(&src.pointee, &target[$0.offset])
-      },
       finalizer: {
         unsafe (target + $0.offset).initialize(to: src.move())
       }

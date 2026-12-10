@@ -70,6 +70,7 @@ extension _HTable {
     s += "\(multiline ? "" : bitmapDesc) "
     s += "\(count)/\(capacity)/\(bucketCount), "
     s += "maxProbeLength: \(_maxProbeLength), "
+    s += "tombstones: \(_tombstoneCount), "
     s += "maxOccupiedRun: \(maxOccupiedRun())"
 
     if !self.isSmall, multiline {
@@ -112,65 +113,51 @@ extension _HTable {
         failureHandler("Mismatching mirrored control byte (bucket: \(i), byte: \(b), mirror: \(m))")
       }
     }
-    let c = bitmap.occupiedCount()
-    if c != self.count {
-      failureHandler("Count does not match bitmap count (count: \(self.count), bitmap: \(c))")
+    var occupiedCount = 0
+    var deletedCount = 0
+    for i in 0 ..< self.storageCapacity {
+      let byte = unsafe _controlBytes.unsafelyUnwrapped[i]
+      if byte & 0x80 != 0 {
+        occupiedCount += 1
+      } else if byte == Self.deletedControlByte {
+        deletedCount += 1
+      } else if byte != Self.emptyControlByte {
+        failureHandler("Invalid control byte (bucket: \(i), byte: \(byte))")
+      }
+    }
+    if occupiedCount != self.count {
+      failureHandler("Count does not match number of occupied buckets (count: \(self.count), occupied: \(occupiedCount))")
+    }
+    if deletedCount != _tombstoneCount {
+      failureHandler("Tombstone count does not match number of deleted buckets (stored: \(_tombstoneCount), actual: \(deletedCount))")
+    }
+    if occupiedCount + deletedCount > _maxUsedBucketCount {
+      failureHandler("Too many used buckets (occupied: \(occupiedCount), deleted: \(deletedCount), limit: \(_maxUsedBucketCount))")
     }
 
-    guard c > 0 else { return }
-    // Start iterating from the first empty bucket, wrapping around once
-    var it = self.makeBucketIterator()
-    it.advanceToUnoccupied()
-    if it.isAtEnd {
-      failureHandler("No unoccupied bucket in large hash table")
-      return
-    }
-    var end: Bucket? = nil
     var maxProbeLength = 0
-    while true {
-      it.wrapToOccupied()
-      if end == nil {
-        it = makeBucketIterator(from: it.currentBucket) // Reset wrapped state
-        end = it.currentBucket
-      } else if end == it.currentBucket {
-        break
-      }
-      let chainStart = it.currentBucket
-#if !COLLECTIONS_NO_ROBIN_HOOD_HASHING
-      var probeLength = 1
-#endif
-      while it.isOccupied {
-        let hash = hashGenerator(it.currentBucket)
-        let ideal = self.idealBucket(forHashValue: hash)
-        let tag = bitmap.controlByte(at: it.currentBucket)
+    var it = self.makeBucketIterator()
+    while let region = it.nextOccupiedRegion() {
+      var bucket = region.lowerBound
+      while bucket < region.upperBound {
+        let hash = hashGenerator(bucket)
+        let tag = bitmap.controlByte(at: bucket)
         if tag != Self.tag(forHashValue: hash) {
-          failureHandler("Mismatching control byte (bucket: \(it.currentBucket), tag: \(tag), expected: \(Self.tag(forHashValue: hash)))")
+          failureHandler("Mismatching control byte (bucket: \(bucket), tag: \(tag), expected: \(Self.tag(forHashValue: hash)))")
         }
-        if (chainStart <= it.currentBucket
-            ? ideal < chainStart || ideal > it.currentBucket
-            : ideal > it.currentBucket && ideal < chainStart) {
-          failureHandler("Unreachable item: not on the correct chain (bucket: \(it.currentBucket), ideal: \(ideal)")
+        if let pl = self.probeLength(forHashValue: hash, in: bucket) {
+          if pl > _maxProbeLength {
+            failureHandler("Unreachable item: probe length exceeds max (bucket: \(bucket), probeLength: \(pl), maxProbeLength: \(_maxProbeLength))")
+          }
+          maxProbeLength = Swift.max(pl, maxProbeLength)
+        } else {
+          failureHandler("Unreachable item: lookups stop before reaching it (bucket: \(bucket))")
         }
-        let pl = self.probeLength(from: ideal, to: it.currentBucket)
-        if pl > _maxProbeLength {
-          failureHandler("Unreachable item: probe length exceeds max (bucket: \(it.currentBucket), probeLength: \(pl), maxProbeLength: \(_maxProbeLength)")
-        }
-        maxProbeLength = Swift.max(pl, maxProbeLength)
-        #if !COLLECTIONS_NO_ROBIN_HOOD_HASHING
-        // No item in ideal ..< current should have a shorter probe length than
-        // the current item would have in that position.
-        if pl > probeLength {
-          failureHandler(
-            "Item is misplaced in its chain (bucket: \(it.currentBucket), probeLength: \(pl) > \(probeLength))"
-          )
-        }
-        probeLength = Swift.min(pl, probeLength) + 1
-        #endif
-        it.wrapToNextBit()
+        bucket._offset += 1
       }
     }
     if maxProbeLength > _maxProbeLength {
-      // Note: the actual mpl can be lower than the estimate, due to removals.
+      // Note: the actual mpl can be lower than the stored one, due to removals.
       failureHandler(
         "Bad maximum probe length (stored: \(_maxProbeLength), actual: \(maxProbeLength))")
     }

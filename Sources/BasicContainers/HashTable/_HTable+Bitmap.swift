@@ -130,30 +130,6 @@ extension _HTable.Bitmap {
 
   /// Note: If the bitmap has fewer than Word.capacity bits, then this may
   /// report an unoccupied bit beyond the end of its actual size.
-  @inlinable
-  package func collisionChainEnd(from start: Bucket) -> Bucket {
-    assert(isOccupied(start))
-    var word = start.word
-    var bits = _word(word)
-    bits.insertAll(upTo: start.bit)
-    var wrapped = false
-    while true {
-      bits.formComplement()
-      if let bit = bits.firstMember {
-        return Bucket(word: word, bit: bit)
-      }
-      word &+= 1
-      if word >= _wordCount {
-        precondition(!wrapped, "Corrupt hash table")
-        wrapped = true
-        word = 0
-      }
-      bits = _word(word)
-    }
-  }
-
-  /// Note: If the bitmap has fewer than Word.capacity bits, then this may
-  /// report an unoccupied bit beyond the end of its actual size.
   internal func _nextOccupiedChunkEnd(
     from start: Bucket,
     maxCount: Int

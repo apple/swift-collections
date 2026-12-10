@@ -32,18 +32,24 @@ package struct _HTable: ~Copyable {
 
   /// Control bytes, one per bucket, followed by a copy of the first
   /// `groupWidth` control bytes (to allow unaligned group loads near the end).
-  /// An empty bucket has a control byte of zero; an occupied bucket has its
-  /// high bit set, with the remaining 7 bits holding the top bits of the hash
-  /// value of the item it contains. (See `tag(forHashValue:)`.)
+  /// (See `_HTable+ControlBytes.swift` for the encoding.)
   ///
   /// This is nil for small (unhashed) tables.
   @_alwaysEmitIntoClient
   @unsafe
   package let _controlBytes: UnsafeMutablePointer<UInt8>?
 
+  /// The number of buckets marked deleted (tombstones). Always zero in small
+  /// tables.
   @_alwaysEmitIntoClient
   @safe
-  package var _maxProbeLength: Int
+  package var _tombstoneCount: Int
+
+  /// Storage for `_maxProbeLength`. (This is narrower than `Int` so that it
+  /// packs together with `scale`.)
+  @_alwaysEmitIntoClient
+  @safe
+  package var _maxProbeLengthStorage: UInt32
 
   @_alwaysEmitIntoClient
   @safe
@@ -62,7 +68,8 @@ package struct _HTable: ~Copyable {
       && _capacity <= Self.maximumCapacity(forScale: scale))
     unsafe self._count = 0
     unsafe self._capacity = _capacity
-    self._maxProbeLength = 0
+    self._tombstoneCount = 0
+    self._maxProbeLengthStorage = 0
     self.scale = scale
     if scale == 0 {
       unsafe self._controlBytes = nil
@@ -100,6 +107,26 @@ package struct _HTable: ~Copyable {
 }
 
 extension _HTable {
+  /// For small tables, this is the same as `count`. For large tables, this is
+  /// the maximum number of groups probed by any insertion since the last time
+  /// the table was cleared or rehashed. Lookups never need to probe more
+  /// groups than this.
+  ///
+  /// This saturates at `UInt32.max`, which stands for an unknown (unbounded)
+  /// probe length.
+  @_alwaysEmitIntoClient
+  @safe
+  package var _maxProbeLength: Int {
+    @_transparent
+    get {
+      _maxProbeLengthStorage == .max ? .max : Int(_maxProbeLengthStorage)
+    }
+    @_transparent
+    set {
+      _maxProbeLengthStorage = UInt32(clamping: newValue)
+    }
+  }
+
   @_alwaysEmitIntoClient
   @_transparent
   @safe
@@ -227,28 +254,6 @@ extension _HTable {
     let hashValue = UInt(truncatingIfNeeded: hashValue)
     return Bucket(offset: hashValue & (bucketCount &- 1))
   }
-
-  @_transparent
-  @safe
-  internal func probeLength(
-    from start: Bucket,
-    to end: Bucket
-  ) -> Int {
-    if start.offset <= end.offset {
-      return Int(end._offset &- start._offset &+ 1)
-    }
-    return Int(bucketCount &- start._offset &+ end._offset &+ 1)
-  }
-
-  @_transparent
-  @safe
-  internal func probeLength(
-    forHashValue hashValue: Int,
-    in bucket: Bucket
-  ) -> Int {
-    let ideal = idealBucket(forHashValue: hashValue)
-    return probeLength(from: ideal, to: bucket)
-  }
 }
 
 extension _HTable {
@@ -258,6 +263,7 @@ extension _HTable {
     unsafe self._count = 0
     self.bitmap.clearAll()
     self._maxProbeLength = 0
+    self._tombstoneCount = 0
   }
 }
 
@@ -268,7 +274,8 @@ extension _HTable {
     unsafe self._count == other._count
     && self._capacity == other._capacity
     && self._controlBytes == other._controlBytes
-    && self._maxProbeLength == other._maxProbeLength
+    && self._maxProbeLengthStorage == other._maxProbeLengthStorage
+    && self._tombstoneCount == other._tombstoneCount
     && self.scale == other.scale
   }
 }

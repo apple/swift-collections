@@ -39,13 +39,9 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
   package mutating func _resolveHole(at bucket: _Bucket) {
     assert(unsafe self._keys._table.isOccupied(bucket))
     unsafe self._keys._table.createHole(at: bucket)
-    let seed = self._keys._seed
     let keys = unsafe self._keys._members.unsafelyUnwrapped
     unsafe self._keys._table.resolveHole(
       at: bucket,
-      hashGenerator: {
-        unsafe keys[$0.offset]._rawHashValue(seed: seed)
-      },
       mover: {
         unsafe (keys + $1.offset).initialize(to: (keys + $0.offset).move())
         unsafe (_values + $1.offset).initialize(to: (_values + $0.offset).move())

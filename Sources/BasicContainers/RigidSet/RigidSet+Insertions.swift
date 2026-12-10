@@ -73,19 +73,19 @@ extension RigidSet where Element: ~Copyable {
   ) -> _Bucket {
     let storage = unsafe _memberBuf
     let seed = self._seed
-    var newBucket: _Bucket? = nil
     let bucket = unsafe _table.insertNew_Large(
       hashValue: hashValue,
       hashGenerator: {
         unsafe storage[$0]._rawHashValue(seed: seed)
       },
+      mover: {
+        unsafe storage._initializeElement(at: $1, to: storage._ptr(at: $0).move())
+      },
       swapper: {
-        // The first swap puts the new item in its final place.
-        if newBucket == nil { newBucket = $0 }
-        unsafe swap(&item, &storage[$0])
+        unsafe swap(&storage[$0], &storage[$1])
       })
     unsafe storage.initializeElement(at: bucket.offset, to: item)
-    return newBucket ?? bucket
+    return bucket
   }
   
   /// Inserts the given element into the set unconditionally. If the set already

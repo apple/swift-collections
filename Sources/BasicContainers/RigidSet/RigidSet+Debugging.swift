@@ -59,27 +59,32 @@ extension RigidSet where Element: ~Copyable {
     print(self._describe(bitmap: bitmap, chains: chains, buckets: buckets))
   }
   
+  /// Returns histograms of the number of groups probed by successful and
+  /// unsuccessful lookups. (Small tables are counted as having a single group.)
   public func _probeLengthCounts() -> (successful: [Int], unsuccessful: [Int]) {
     var positiveLengths: [Int: Int] = [:]
     var negativeLengths: [Int: Int] = [:]
-    var it = unsafe self._table.makeBucketIterator()
-    var prev = unsafe self._table.startBucket
-    while let next = it.nextOccupiedRegion() {
-      negativeLengths[0, default: 0] += next.lowerBound.offset - prev.offset
-      var b = next.lowerBound
-      while b != next.upperBound {
-        let hashValue = self._hashValue(at: b)
-        let pl = unsafe _table.probeLength(forHashValue: hashValue, in: b)
-        positiveLengths[pl, default: 0] += 1
-
-        var nl = next.upperBound.offset - b.offset
-#if !COLLECTIONS_NO_ROBIN_HOOD_HASHING
-        nl = Swift.min(nl, unsafe _table._maxProbeLength)
-#endif
+    if unsafe _table.isSmall {
+      if count > 0 { positiveLengths[1] = count }
+      negativeLengths[1] = 1
+    } else {
+      var it = unsafe self._table.makeBucketIterator()
+      while let next = it.nextOccupiedRegion() {
+        var b = next.lowerBound
+        while b != next.upperBound {
+          let hashValue = self._hashValue(at: b)
+          let pl = unsafe _table.probeLength(forHashValue: hashValue, in: b)
+          positiveLengths[pl ?? 0, default: 0] += 1
+          unsafe _table.formBucket(after: &b)
+        }
+      }
+      var b = unsafe _table.startBucket
+      let end = unsafe _table.endBucket
+      while b != end {
+        let nl = unsafe _table.unsuccessfulProbeLength(from: b)
         negativeLengths[nl, default: 0] += 1
         unsafe _table.formBucket(after: &b)
       }
-      prev = next.upperBound
     }
     var successful = Array(repeating: 0, count: positiveLengths.keys.max() ?? 0)
     assert(positiveLengths[0] == nil)
@@ -105,7 +110,7 @@ extension RigidSet where Element: ~Copyable {
     let data = self._probeLengthCounts()
     var str = ""
     do {
-      str += "\nChain length distribution (for successful lookups):\n"
+      str += "\nProbe length distribution in groups (for successful lookups):\n"
       let max = data.successful.max() ?? 1
       var sum = 0
       var histogram = ""
@@ -125,7 +130,7 @@ extension RigidSet where Element: ~Copyable {
       str += histogram
     }
     do {
-      str += "\nChain length distribution (for unsuccessful lookups):\n"
+      str += "\nProbe length distribution in groups (for unsuccessful lookups):\n"
       let max = data.unsuccessful.max() ?? 1
       var sum = 0
       var histogram = ""

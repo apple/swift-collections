@@ -15,19 +15,30 @@
 import InternalCollectionsUtilities
 #endif
 
-// Large hash tables keep one control byte per bucket. A control byte of zero
-// marks an empty bucket; occupied buckets have their high bit set, with the
-// low 7 bits holding a tag derived from the top bits of the item's hash value.
+// Large hash tables keep one control byte per bucket:
+//
+// - `0x00` marks an empty bucket,
+// - `0x7F` marks a deleted bucket (a tombstone), and
+// - occupied buckets have their high bit set, with the low 7 bits holding a
+//   tag derived from the top bits of the item's hash value.
 //
 // Lookups scan control bytes in groups of `groupWidth`, using SWAR tricks
 // to find candidate buckets whose tag matches the one we're looking for. This
 // way we only need to compare keys in buckets that are likely to hold a match.
 //
-// The table still uses linear probing (with Robin Hood insertions and
-// backward-shift deletions), so collision chains are always contiguous runs of
-// occupied buckets. Groups are loaded at arbitrary (unaligned) bucket offsets;
-// to allow this near the end of the table, the first `groupWidth` control
-// bytes are mirrored after the last bucket.
+// Like Swiss tables, we probe a sequence of groups that start at the item's
+// ideal bucket, then jump ahead by triangular multiples of `groupWidth`. A
+// lookup can stop at the first group that contains an empty bucket. (Every
+// item is placed in the first group along its probe sequence that has a free
+// bucket.) This keeps clustering low even at high load factors.
+//
+// Removing an item leaves behind a tombstone, unless no probe sequence could
+// possibly have passed through its bucket. Tombstones are purged by rehashing
+// the table in place whenever they would leave too few empty buckets.
+//
+// Groups are loaded at arbitrary (unaligned) bucket offsets; to allow this
+// near the end of the table, the first `groupWidth` control bytes are mirrored
+// after the last bucket.
 
 extension _HTable {
   /// The number of control bytes processed at once during lookups.
@@ -42,6 +53,13 @@ extension _HTable {
   @safe
   package static var emptyControlByte: UInt8 {
     @_transparent get { 0 }
+  }
+
+  /// The control byte that marks a deleted bucket (a tombstone).
+  @_alwaysEmitIntoClient
+  @safe
+  package static var deletedControlByte: UInt8 {
+    @_transparent get { 0x7F }
   }
 
   /// Returns the control byte value for an item with the given hash value.
@@ -158,6 +176,15 @@ extension _HTable {
     @_alwaysEmitIntoClient
     @_transparent
     package var empties: UInt64 {
+      // Empty bytes are the only ones with both of their top two bits clear.
+      ~bits & ~(bits &<< 1) & Self._highs
+    }
+
+    /// Returns a mask with the high bit set in every byte that corresponds to
+    /// an empty or deleted bucket.
+    @_alwaysEmitIntoClient
+    @_transparent
+    package var emptiesOrDeleted: UInt64 {
       ~bits & Self._highs
     }
 

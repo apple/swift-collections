@@ -48,13 +48,9 @@ extension RigidSet where Element: ~Copyable {
     assert(unsafe _table.isOccupied(bucket))
     unsafe _table.createHole(at: bucket)
     let result = unsafe _memberPtr(at: bucket).move()
-    let seed = self._seed
     let members = unsafe _members.unsafelyUnwrapped
     unsafe _table.resolveHole(
       at: bucket,
-      hashGenerator: {
-        unsafe members[$0.offset]._rawHashValue(seed: seed)
-      },
       mover: {
         unsafe (members + $1.offset).initialize(to: (members + $0.offset).move())
       })
