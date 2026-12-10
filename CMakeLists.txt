@@ -59,6 +59,23 @@ include(CTest)
 include(GNUInstallDirs)
 include(SwiftSupport)
 
+# On glibc-based platforms the mathematical functions used by this package
+# (e.g. ceil, floor, round, rint, trunc -- emitted by the compiler for
+# FloatingPoint rounding operations in the Swift standard library) live in
+# libm and are not part of libc. Linking shared libraries with
+# -Wl,-z,defs / --no-undefined therefore fails with undefined references to
+# those symbols unless libm is linked explicitly. Link it for every target
+# created below, including the single-module configuration.
+# Apple platforms fold libm into libSystem and Windows provides the math
+# functions in the CRT, so -lm must not be linked there.
+if(NOT APPLE AND NOT WIN32)
+  find_library(COLLECTIONS_MATH_LIBRARY NAMES m)
+  if(COLLECTIONS_MATH_LIBRARY)
+    link_libraries(${COLLECTIONS_MATH_LIBRARY})
+  endif()
+  unset(COLLECTIONS_MATH_LIBRARY)
+endif()
+
 set(collections_swift_flags
   "-enable-upcoming-feature MemberImportVisibility"
   "-enable-experimental-feature BuiltinModule"
