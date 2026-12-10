@@ -83,8 +83,15 @@ extension _HTable {
     var stride: UInt = 0
     var probes = 1
     while true {
-      let free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+      let group = unsafe Group(bytes + Int(bitPattern: start))
+      var free = group.emptiesOrDeleted
       if free != 0 {
+        if _tombstoneCount != 0 {
+          // Any free bucket in this group will do, but reusing a tombstone
+          // delays the next rehash.
+          let deleted = free & ~group.empties
+          if deleted != 0 { free = deleted }
+        }
         let i = UInt(bitPattern: free.trailingZeroBitCount &>> 3)
         let bucket = Bucket(offset: (start &+ i) & mask)
         if unsafe bytes[bucket.offset] == Self.deletedControlByte {
@@ -128,9 +135,17 @@ extension _HTable {
     let n = Int(bitPattern: bucketCount)
     let mask = bucketCount &- 1
     let w = UInt(bitPattern: Self.groupWidth)
-    for i in 0 ..< n {
-      let isOccupied = unsafe bytes[i] & 0x80 != 0
-      unsafe bytes[i] = isOccupied ? Self.deletedControlByte : Self.emptyControlByte
+    // Mark occupied buckets as deleted and everything else as empty, eight
+    // buckets at a time: `0x80...` becomes `0x7F`, anything else `0x00`.
+    let raw = UnsafeMutableRawPointer(bytes)
+    var k = 0
+    while k < n {
+      let word = unsafe raw.loadUnaligned(fromByteOffset: k, as: UInt64.self)
+      let occupied = (word & Group._highs) &>> 7
+      unsafe raw.storeBytes(
+        of: occupied &* UInt64(Self.deletedControlByte),
+        toByteOffset: k, as: UInt64.self)
+      k &+= 8
     }
     for i in 0 ..< Self.groupWidth {
       unsafe bytes[n &+ i] = bytes[i]
@@ -138,50 +153,60 @@ extension _HTable {
     _tombstoneCount = 0
     _maxProbeLength = 0
 
-    var i = 0
-    while i < n {
-      guard unsafe bytes[i] == Self.deletedControlByte else {
-        i &+= 1
-        continue
-      }
-      let bucket = Bucket(offset: i)
-      let hashValue = hashGenerator(bucket)
-      let tag = Self.tag(forHashValue: hashValue)
-      let ideal = idealBucket(forHashValue: hashValue)._offset
+    // Visit unplaced items in bucket order, eight buckets at a time. We
+    // load each word of control bytes only once, and keep track of changes to
+    // it in `unplaced`. (Reloading it after every store would be slow.)
+    // Words before the current one never contain unplaced items.
+    k = 0
+    while k < n {
+      let group = unsafe Group(bytes + k)
+      var unplaced = group.emptiesOrDeleted & ~group.empties
+      while unplaced != 0 {
+        let i = k &+ unplaced.trailingZeroBitCount &>> 3
+        let bucket = Bucket(offset: i)
+        let hashValue = hashGenerator(bucket)
+        let tag = Self.tag(forHashValue: hashValue)
+        let ideal = idealBucket(forHashValue: hashValue)._offset
 
-      // Find the first free bucket along the probe sequence.
-      var start = ideal
-      var stride: UInt = 0
-      var probes = 1
-      var free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
-      while free == 0 {
-        stride &+= w
-        start = (start &+ stride) & mask
-        probes &+= 1
-        free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
-      }
-      let target = Bucket(
-        offset: (start &+ UInt(bitPattern: free.trailingZeroBitCount &>> 3)) & mask)
-      if probes > _maxProbeLength { _maxProbeLength = probes }
+        // Find the first free bucket along the probe sequence.
+        var start = ideal
+        var stride: UInt = 0
+        var probes = 1
+        var free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+        while free == 0 {
+          stride &+= w
+          start = (start &+ stride) & mask
+          probes &+= 1
+          free = unsafe Group(bytes + Int(bitPattern: start)).emptiesOrDeleted
+        }
+        let target = Bucket(
+          offset: (start &+ UInt(bitPattern: free.trailingZeroBitCount &>> 3)) & mask)
+        if probes > _maxProbeLength { _maxProbeLength = probes }
 
-      // Probe groups partition offsets from the ideal bucket into
-      // `groupWidth`-sized blocks.
-      let currentBlock = ((bucket._offset &- ideal) & mask) / w
-      let targetBlock = ((target._offset &- ideal) & mask) / w
-      if currentBlock == targetBlock {
-        bitmap.setControlByte(at: bucket, to: tag)
-        i &+= 1
-      } else if unsafe bytes[target.offset] == Self.emptyControlByte {
-        mover(bucket, target)
-        bitmap.setControlByte(at: target, to: tag)
-        bitmap.setControlByte(at: bucket, to: Self.emptyControlByte)
-        i &+= 1
-      } else {
-        // `target` holds another unplaced item. Swap them, then process the
-        // swapped-in item next.
-        swapper(bucket, target)
-        bitmap.setControlByte(at: target, to: tag)
+        // Probe groups partition offsets from the ideal bucket into
+        // `groupWidth`-sized blocks.
+        let currentBlock = ((bucket._offset &- ideal) & mask) / w
+        let targetBlock = ((target._offset &- ideal) & mask) / w
+        if currentBlock == targetBlock {
+          bitmap.setControlByte(at: bucket, to: tag)
+          unplaced &= unplaced &- 1
+        } else if unsafe bytes[target.offset] == Self.emptyControlByte {
+          mover(bucket, target)
+          bitmap.setControlByte(at: target, to: tag)
+          bitmap.setControlByte(at: bucket, to: Self.emptyControlByte)
+          unplaced &= unplaced &- 1
+        } else {
+          // `target` holds another unplaced item. Swap them, then process the
+          // swapped-in item next.
+          swapper(bucket, target)
+          bitmap.setControlByte(at: target, to: tag)
+          let d = target._offset &- UInt(bitPattern: k)
+          if d < 8 {
+            unplaced &= ~(0x80 &<< (d &<< 3))
+          }
+        }
       }
+      k &+= 8
     }
   }
 }
