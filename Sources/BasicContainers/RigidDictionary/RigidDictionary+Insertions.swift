@@ -94,7 +94,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     _ value: consuming Value,
     forKey key: consuming Key
   ) -> Value? {
-    let r = _find(key)
+    let r = _findPrefetching(key)
     if let bucket = r.bucket {
       return unsafe exchange(&_valuePtr(at: bucket).pointee, with: value)
     }
@@ -110,7 +110,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     forKey key: consuming Key,
     _ body: (borrowing Key) throws(E) -> Value
   ) throws(E) -> Ref<Value> {
-    let r = _find(key)
+    let r = _findPrefetching(key)
     let bucket: _Bucket
     if let b = r.bucket {
       bucket = b
@@ -130,7 +130,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     var bucket: _Bucket?
     var value: Value?
     
-    let r = _keys._find(key)
+    let r = _keys._findPrefetching(key)
     bucket = r.bucket
     if let bucket {
       value = unsafe _valuePtr(at: bucket).move()

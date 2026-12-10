@@ -38,7 +38,7 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
     _ value: consuming Value,
     forKey key: consuming Key
   ) -> Value? {
-    var (bucket, hashValue) = _storage._find(key)
+    var (bucket, hashValue) = _storage._findPrefetching(key)
     if let bucket {
       return unsafe exchange(&_storage._valuePtr(at: bucket).pointee, with: value)
     }
@@ -57,7 +57,7 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
     forKey key: consuming Key,
     _ body: (borrowing Key) throws(E) -> Value
   ) throws(E) -> Ref<Value> {
-    let r = _storage._find(key)
+    let r = _storage._findPrefetching(key)
     let bucket: _Bucket
     if let b = r.bucket {
       bucket = b
@@ -81,7 +81,7 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
     var bucket: _Bucket?
     var value: Value?
     
-    let r = _storage._find(key)
+    let r = _storage._findPrefetching(key)
     bucket = r.bucket
     if let bucket {
       value = unsafe _storage._valuePtr(at: bucket).move()
