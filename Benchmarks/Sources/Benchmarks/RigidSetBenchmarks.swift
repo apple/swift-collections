@@ -21,10 +21,12 @@ extension Benchmark {
       title: "RigidSet<Int> successful contains",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var set = RigidSet<Int>(capacity: input.count)
+      var builder = RigidSet<Int>(capacity: input.count)
       for i in input {
-        set.insert(i)
+        builder.insert(i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let set = builder
       return { timer in
         for i in lookups {
           precondition(set.contains(i))
@@ -36,10 +38,12 @@ extension Benchmark {
       title: "RigidSet<Int> unsuccessful contains",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var set = RigidSet<Int>(capacity: input.count)
+      var builder = RigidSet<Int>(capacity: input.count)
       for i in input {
-        set.insert(i)
+        builder.insert(i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let set = builder
       let lookups = lookups.map { $0 + input.count }
       return { timer in
         for i in lookups {

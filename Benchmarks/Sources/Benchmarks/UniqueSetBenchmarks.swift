@@ -21,10 +21,12 @@ extension Benchmark {
       title: "UniqueSet<Int> successful contains",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var set = UniqueSet<Int>(minimumCapacity: input.count)
+      var builder = UniqueSet<Int>(minimumCapacity: input.count)
       for i in input {
-        set.insert(i)
+        builder.insert(i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let set = builder
       return { timer in
         for i in lookups {
           precondition(set.contains(i))
@@ -36,10 +38,12 @@ extension Benchmark {
       title: "UniqueSet<Int> unsuccessful contains",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var set = UniqueSet<Int>(minimumCapacity: input.count)
+      var builder = UniqueSet<Int>(minimumCapacity: input.count)
       for i in input {
-        set.insert(i)
+        builder.insert(i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let set = builder
       let lookups = lookups.map { $0 + input.count }
       return { timer in
         for i in lookups {

@@ -23,10 +23,12 @@ extension Benchmark {
       title: "UniqueDictionary<Int, Int> value(forKey:), successful lookups",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+      var builder = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
       for i in input {
-        d.insertValue(2 * i, forKey: i)
+        builder.insertValue(2 * i, forKey: i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let d = builder
       return { timer in
         for i in lookups {
           precondition(d.value(forKey: i)?.value == 2 * i)
@@ -38,10 +40,12 @@ extension Benchmark {
       title: "UniqueDictionary<Int, Int> value(forKey:), unsuccessful lookups",
       input: ([Int], [Int]).self
     ) { input, lookups in
-      var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+      var builder = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
       for i in input {
-        d.insertValue(2 * i, forKey: i)
+        builder.insertValue(2 * i, forKey: i)
       }
+      // Capturing a `let` avoids dynamic exclusivity checks.
+      let d = builder
       let c = input.count
       return { timer in
         for i in lookups {
