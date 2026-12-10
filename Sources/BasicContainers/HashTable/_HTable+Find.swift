@@ -48,15 +48,17 @@ extension _HTable {
     }
     return nil
 #else
-    let start = idealBucket(forHashValue: hashValue)
-    var it = makeBucketIterator(from: start)
-    var i = 0
-    while it.isOccupied, i <= _maxProbeLength {
-      if tester(it.currentBucket) {
-        return it.currentBucket
-      }
-      it.wrapToNextBit()
-      i &+= 1
+    // Note: This deliberately avoids `BucketIterator`; a simple loop that
+    // reloads the bitmap word on every probe generates much tighter code.
+    let bitmap = self.bitmap
+    let mask = bucketCount &- 1
+    var bucket = idealBucket(forHashValue: hashValue)
+    var remaining = _maxProbeLength
+    while bitmap.isOccupied(bucket) {
+      if tester(bucket) { return bucket }
+      if remaining == 0 { break }
+      remaining &-= 1
+      bucket._offset = (bucket._offset &+ 1) & mask
     }
     return nil
 #endif
