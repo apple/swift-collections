@@ -16,7 +16,7 @@ import BasicContainers
 
 extension Benchmark {
   public mutating func addRigidDictionaryBenchmarks() {
-#if compiler(>=6.4) && UnstableHashedContainers
+#if compiler(>=6.4)
     guard #available(SwiftStdlib 6.4, *) else { return }
 
     self.add(

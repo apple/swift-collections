@@ -16,7 +16,7 @@ import BasicContainers
 
 extension Benchmark {
   public mutating func addUniqueSetBenchmarks() {
-#if compiler(>=6.4) && UnstableHashedContainers
+#if compiler(>=6.4)
     self.add(
       title: "UniqueSet<Int> successful contains",
       input: ([Int], [Int]).self

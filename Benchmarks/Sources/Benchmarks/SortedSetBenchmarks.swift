@@ -11,7 +11,6 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if UnstableSortedCollections
 import CollectionsBenchmark
 import SortedCollections
 
@@ -208,4 +207,3 @@ extension Benchmark {
 
   }
 }
-#endif
