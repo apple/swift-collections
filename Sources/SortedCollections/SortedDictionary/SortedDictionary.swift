@@ -112,21 +112,20 @@ extension SortedDictionary {
     default defaultValue: @autoclosure () -> Value,
     _ body: (inout Value) throws -> R
   ) rethrows -> R {
+    self._root.invalidateIndices()
     var (cursor, found) = unsafe self._root.takeCursor(forKey: key)
-    let r: R
+    // Put the root back even when `body` throws
+    defer { unsafe cursor.apply(to: &self._root) }
     
     if found {
-      r = unsafe try cursor.updateCurrentNode { handle, slot in
+      return unsafe try cursor.updateCurrentNode { handle, slot in
         unsafe try body(&handle[valueAt: slot])
       }
-    } else {
-      var value = defaultValue()
-      r = try body(&value)
-      unsafe cursor.insertElement((key, value), capacity: self._root.internalCapacity)
     }
     
-    unsafe cursor.apply(to: &self._root)
-    
+    var value = defaultValue()
+    let r = try body(&value)
+    unsafe cursor.insertElement((key, value), capacity: self._root.internalCapacity)
     return r
   }
   

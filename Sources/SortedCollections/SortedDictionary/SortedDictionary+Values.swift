@@ -230,6 +230,7 @@ extension SortedDictionary.Values {
       
       // Ensure we don't attempt to dereference the endIndex
       precondition(position != endIndex, "Attempt to subscript out of range index")
+      self._base._root.invalidateIndices()
       
       var cursor = unsafe self._base._root.takeCursor(at: position._index)
       var value = unsafe cursor.moveValue()
