@@ -65,6 +65,7 @@ extension _HTable {
       let c1 = ideal > candidate
       if hole < candidate ? (c0 || c1) : (c0 && c1) {
         mover(candidate, hole)
+        bitmap.setControlByte(at: hole, to: bitmap.controlByte(at: candidate))
         hole = candidate
       } else {
 #if !COLLECTIONS_NO_ROBIN_HOOD_HASHING

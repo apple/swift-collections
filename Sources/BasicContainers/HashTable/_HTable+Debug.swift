@@ -105,6 +105,13 @@ extension _HTable {
     }
 
     // large
+    for i in 0 ..< Self.groupWidth {
+      let b = unsafe _controlBytes.unsafelyUnwrapped[i]
+      let m = unsafe _controlBytes.unsafelyUnwrapped[self.storageCapacity + i]
+      if b != m {
+        failureHandler("Mismatching mirrored control byte (bucket: \(i), byte: \(b), mirror: \(m))")
+      }
+    }
     let c = bitmap.occupiedCount()
     if c != self.count {
       failureHandler("Count does not match bitmap count (count: \(self.count), bitmap: \(c))")
@@ -135,6 +142,10 @@ extension _HTable {
       while it.isOccupied {
         let hash = hashGenerator(it.currentBucket)
         let ideal = self.idealBucket(forHashValue: hash)
+        let tag = bitmap.controlByte(at: it.currentBucket)
+        if tag != Self.tag(forHashValue: hash) {
+          failureHandler("Mismatching control byte (bucket: \(it.currentBucket), tag: \(tag), expected: \(Self.tag(forHashValue: hash)))")
+        }
         if (chainStart <= it.currentBucket
             ? ideal < chainStart || ideal > it.currentBucket
             : ideal > it.currentBucket && ideal < chainStart) {

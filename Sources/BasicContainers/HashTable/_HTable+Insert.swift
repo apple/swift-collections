@@ -44,7 +44,8 @@ extension _HTable {
     if actual._offset >= self.bucketCount {
       actual = bitmap.collisionChainEnd(from: Bucket(offset: 0))
     }
-    bitmap.setOccupied(actual)
+    bitmap.setControlByte(
+      at: actual, to: Self.tag(forHashValue: hashValue))
     let probeLength = self.probeLength(from: ideal, to: actual)
     _maxProbeLength = Swift.max(_maxProbeLength, probeLength)
     _count &+= 1
@@ -52,6 +53,8 @@ extension _HTable {
 #else
     var b = idealBucket(forHashValue: hashValue)
     var probeLength = 1
+    // The control byte of the item we're currently trying to place.
+    var tag = Self.tag(forHashValue: hashValue)
     if bitmap.isOccupied(b) {
       // Shortcut: In the first iteration, we're at the minimum possible probe
       // length, so there is no possible way we'd replace the current item.
@@ -66,6 +69,8 @@ extension _HTable {
         in: b)
       if probeLength > oldProbeLength {
         swapper(b)
+        bitmap.setControlByte(at: b, to: tag)
+        tag = Self.tag(forHashValue: oldHashValue)
         if probeLength > _maxProbeLength {
           _maxProbeLength = probeLength
         }
@@ -74,7 +79,7 @@ extension _HTable {
       self.wrapBucket(after: &b)
       probeLength &+= 1
     }
-    bitmap.setOccupied(b)
+    bitmap.setControlByte(at: b, to: tag)
     unsafe _count &+= 1
     if probeLength > _maxProbeLength {
       _maxProbeLength = probeLength

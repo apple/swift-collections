@@ -17,7 +17,7 @@
 extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
   @inlinable
   public mutating func removeValue(forKey key: borrowing Key) -> Value? {
-    let r = _keys._find(key)
+    let r = _findPrefetching(key)
     guard let bucket = r.bucket else { return nil }
     return _removeValue(at: bucket)
   }

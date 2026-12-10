@@ -26,6 +26,19 @@ extension UnsafePointer where Pointee: ~Copyable {
     }
   }
 }
+
+extension UnsafePointer where Pointee: ~Copyable {
+  /// Hint to the CPU that the memory at this address will soon be read.
+  /// This has no semantic effect; the pointer need not address
+  /// initialized (or even valid) memory.
+  @_alwaysEmitIntoClient
+  @_transparent
+  package func _prefetchForReading() {
+    // Arguments: read access, high temporal locality, data cache.
+    Builtin.int_prefetch_RawPointer(
+      self._rawValue, Int32(0)._value, Int32(3)._value, Int32(1)._value)
+  }
+}
 #endif
 
 extension UnsafePointer where Pointee: ~Copyable {

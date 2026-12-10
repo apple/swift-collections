@@ -51,10 +51,9 @@ extension _HTable {
   @inlinable
   @inline(__always)
   @safe
-  package static func wordCount(forScale scale: UInt8) -> Int {
+  package static func controlByteCount(forScale scale: UInt8) -> Int {
     guard scale > 0 else { return 0 }
-    let shift = Swift.max(UInt(scale), Word.wordShift) - Word.wordShift
-    return 1 &<< shift
+    return (1 &<< scale) &+ groupWidth
   }
 
   // These specific parameters result in the following capacity ranges:

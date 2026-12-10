@@ -36,31 +36,33 @@ extension _HTable {
     tester: (Bucket) -> Bool,
   ) -> Bucket? {
     assert(!isSmall)
-#if COLLECTIONS_NO_ROBIN_HOOD_HASHING
-    // Naive find
-    let start = idealBucket(forHashValue: hashValue)
-    var it = makeBucketIterator(from: start)
-    while it.isOccupied {
-      if tester(it.currentBucket) {
-        return it.currentBucket
-      }
-      it.wrapToNextBit()
-    }
-    return nil
-#else
-    // Note: This deliberately avoids `BucketIterator`; a simple loop that
-    // reloads the bitmap word on every probe generates much tighter code.
-    let bitmap = self.bitmap
+    // Scan the collision chain one group of control bytes at a time, only
+    // calling `tester` on buckets whose tag matches. Collision chains are
+    // contiguous, so we can stop at the first empty bucket. We also stop
+    // after `_maxProbeLength` buckets, as no item can be further than that
+    // from its ideal bucket.
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
     let mask = bucketCount &- 1
-    var bucket = idealBucket(forHashValue: hashValue)
+    let tag = Self.tag(forHashValue: hashValue)
+    var start = idealBucket(forHashValue: hashValue)._offset
     var remaining = _maxProbeLength
-    while bitmap.isOccupied(bucket) {
-      if tester(bucket) { return bucket }
-      if remaining == 0 { break }
-      remaining &-= 1
-      bucket._offset = (bucket._offset &+ 1) & mask
+    while true {
+      let group = unsafe Group(bytes + Int(bitPattern: start))
+      var matches = group.matches(tag)
+      let empties = group.empties
+      if empties != 0 {
+        // Ignore everything at or after the first empty bucket.
+        matches &= (empties & (0 &- empties)) &- 1
+      }
+      while matches != 0 {
+        let i = UInt(bitPattern: matches.trailingZeroBitCount &>> 3)
+        let bucket = Bucket(offset: (start &+ i) & mask)
+        if tester(bucket) { return bucket }
+        matches &= matches &- 1
+      }
+      if empties != 0 || remaining <= Self.groupWidth { return nil }
+      remaining &-= Self.groupWidth
+      start = (start &+ UInt(bitPattern: Self.groupWidth)) & mask
     }
-    return nil
-#endif
   }
 }

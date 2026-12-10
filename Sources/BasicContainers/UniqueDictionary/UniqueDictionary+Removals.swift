@@ -17,7 +17,7 @@
 extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
   @inlinable
   public mutating func removeValue(forKey key: borrowing Key) -> Value? {
-    let r = _storage._keys._find(key)
+    let r = _storage._findPrefetching(key)
     guard let bucket = r.bucket else { return nil }
     return unsafe _removeValue(at: bucket)
   }

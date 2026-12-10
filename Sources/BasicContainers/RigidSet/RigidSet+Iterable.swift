@@ -36,7 +36,7 @@ extension RigidSet: Iterable where Element: ~Copyable {
     _ iterator: borrowing BorrowingIterator
   ) -> Bool {
     unsafe iterator._baseAddress == UnsafePointer(self._members)
-    && iterator._bucketIterator._words == UnsafePointer(self._table._bitmap)
+    && iterator._bucketIterator._controlBytes == UnsafePointer(self._table._controlBytes)
   }
 
   @frozen

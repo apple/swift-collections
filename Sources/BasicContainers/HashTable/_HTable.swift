@@ -30,9 +30,16 @@ package struct _HTable: ~Copyable {
   @unsafe // FIXME: Only mutations are unsafe
   package var _capacity: Int
 
+  /// Control bytes, one per bucket, followed by a copy of the first
+  /// `groupWidth` control bytes (to allow unaligned group loads near the end).
+  /// An empty bucket has a control byte of zero; an occupied bucket has its
+  /// high bit set, with the remaining 7 bits holding the top bits of the hash
+  /// value of the item it contains. (See `tag(forHashValue:)`.)
+  ///
+  /// This is nil for small (unhashed) tables.
   @_alwaysEmitIntoClient
   @unsafe
-  package let _bitmap: UnsafeMutablePointer<Word>?
+  package let _controlBytes: UnsafeMutablePointer<UInt8>?
 
   @_alwaysEmitIntoClient
   @safe
@@ -58,13 +65,13 @@ package struct _HTable: ~Copyable {
     self._maxProbeLength = 0
     self.scale = scale
     if scale == 0 {
-      unsafe self._bitmap = nil
+      unsafe self._controlBytes = nil
     } else {
       assert(scale >= Self.minimumScale && scale <= Self.maximumScale)
-      let wordCount = _HTable.wordCount(forScale: scale)
-      let bitmap = UnsafeMutablePointer<Word>.allocate(capacity: wordCount)
-      unsafe bitmap.initialize(repeating: .empty, count: wordCount)
-      unsafe self._bitmap = bitmap
+      let byteCount = _HTable.controlByteCount(forScale: scale)
+      let bytes = UnsafeMutablePointer<UInt8>.allocate(capacity: byteCount)
+      unsafe bytes.initialize(repeating: 0, count: byteCount)
+      unsafe self._controlBytes = bytes
     }
   }
 
@@ -88,7 +95,7 @@ package struct _HTable: ~Copyable {
 
   @_alwaysEmitIntoClient
   deinit {
-    unsafe _bitmap?.deallocate()
+    unsafe _controlBytes?.deallocate()
   }
 }
 
@@ -97,7 +104,7 @@ extension _HTable {
   @_transparent
   @safe
   package var isSmall: Bool {
-    unsafe _bitmap == nil
+    unsafe _controlBytes == nil
   }
 
   @_alwaysEmitIntoClient
@@ -260,7 +267,7 @@ extension _HTable {
   package func isTriviallyIdentical(to other: borrowing Self) -> Bool {
     unsafe self._count == other._count
     && self._capacity == other._capacity
-    && self._bitmap == other._bitmap
+    && self._controlBytes == other._controlBytes
     && self._maxProbeLength == other._maxProbeLength
     && self.scale == other.scale
   }

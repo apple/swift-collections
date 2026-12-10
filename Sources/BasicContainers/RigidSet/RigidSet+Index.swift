@@ -108,7 +108,7 @@ extension RigidSet where Element: ~Copyable {
 
   @inlinable
   public func index(of member: borrowing Element) -> Index? {
-    guard let bucket = self._find(member).bucket else { return nil }
+    guard let bucket = self._findPrefetching(member).bucket else { return nil }
     return Index(_bucket: bucket)
   }
 
