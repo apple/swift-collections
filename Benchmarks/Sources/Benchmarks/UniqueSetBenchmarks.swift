@@ -14,6 +14,19 @@
 import CollectionsBenchmark
 import BasicContainers
 
+#if compiler(>=6.4)
+/// Do nothing and immediately return.
+///
+/// Some compiler optimizations can eliminate operations whose results don't
+/// get used, and this could potentially interfere with the accuracy of a
+/// benchmark. To defeat these optimizations, pass such unused results to
+/// this function so that the compiler considers them used.
+@inline(never)
+@_optimize(none)
+fileprivate func blackHole(_ value: borrowing UniqueSet<Int>) {}
+
+#endif
+
 extension Benchmark {
   public mutating func addUniqueSetBenchmarks() {
 #if compiler(>=6.4)
@@ -49,6 +62,49 @@ extension Benchmark {
         for i in lookups {
           precondition(!set.contains(i))
         }
+      }
+    }
+
+    self.addSimple(
+      title: "UniqueSet<Int> insert",
+      input: [Int].self
+    ) { input in
+      var set = UniqueSet<Int>()
+      for i in input {
+        precondition(set.insert(i) == nil)
+      }
+      precondition(set.count == input.count)
+      blackHole(set)
+    }
+
+    self.addSimple(
+      title: "UniqueSet<Int> insert, reserving capacity",
+      input: [Int].self
+    ) { input in
+      var set = UniqueSet<Int>(minimumCapacity: input.count)
+      for i in input {
+        precondition(set.insert(i) == nil)
+      }
+      precondition(set.count == input.count)
+      blackHole(set)
+    }
+
+    self.add(
+      title: "UniqueSet<Int> remove",
+      input: ([Int], [Int]).self
+    ) { input, removals in
+      return { timer in
+        var set = UniqueSet<Int>(minimumCapacity: input.count)
+        for i in input {
+          set.insert(i)
+        }
+        timer.measure {
+          for i in removals {
+            precondition(set.remove(i) != nil)
+          }
+        }
+        precondition(set.isEmpty)
+        blackHole(set)
       }
     }
 #endif

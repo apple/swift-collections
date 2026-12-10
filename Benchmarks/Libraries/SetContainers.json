@@ -15,6 +15,20 @@
             "RigidSet<Int> successful contains",
             "RigidSet<Int> unsuccessful contains",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "RigidSet<Int> insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "RigidSet<Int> remove",
+          ]
         }
       ]
     },
@@ -29,6 +43,21 @@
           "tasks": [
             "UniqueSet<Int> successful contains",
             "UniqueSet<Int> unsuccessful contains",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "UniqueSet<Int> insert",
+            "UniqueSet<Int> insert, reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "UniqueSet<Int> remove",
           ]
         }
       ]
@@ -54,6 +83,26 @@
             "Set<Int> unsuccessful contains",
             "RigidSet<Int> unsuccessful contains",
             "UniqueSet<Int> unsuccessful contains",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "Set<Int> insert",
+            "Set<Int> insert, reserving capacity",
+            "RigidSet<Int> insert",
+            "UniqueSet<Int> insert",
+            "UniqueSet<Int> insert, reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "Set<Int> remove",
+            "RigidSet<Int> remove",
+            "UniqueSet<Int> remove",
           ]
         }
       ]

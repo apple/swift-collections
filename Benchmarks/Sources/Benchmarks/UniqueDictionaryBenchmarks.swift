@@ -14,6 +14,19 @@
 import CollectionsBenchmark
 import BasicContainers
 
+#if compiler(>=6.4)
+/// Do nothing and immediately return.
+///
+/// Some compiler optimizations can eliminate operations whose results don't
+/// get used, and this could potentially interfere with the accuracy of a
+/// benchmark. To defeat these optimizations, pass such unused results to
+/// this function so that the compiler considers them used.
+@inline(never)
+@_optimize(none)
+fileprivate func blackHole(_ value: borrowing UniqueDictionary<Int, Int>) {}
+
+#endif
+
 extension Benchmark {
   public mutating func addUniqueDictionaryBenchmarks() {
 #if compiler(>=6.4)
@@ -51,6 +64,107 @@ extension Benchmark {
         for i in lookups {
           precondition(d.value(forKey: i + c) == nil)
         }
+      }
+    }
+
+    self.addSimple(
+      title: "UniqueDictionary<Int, Int> insertValue(_:forKey:)",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDictionary<Int, Int>()
+      for i in input {
+        precondition(d.insertValue(2 * i, forKey: i) == nil)
+      }
+      precondition(d.count == input.count)
+      blackHole(d)
+    }
+
+    self.addSimple(
+      title: "UniqueDictionary<Int, Int> insertValue(_:forKey:), reserving capacity",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+      for i in input {
+        precondition(d.insertValue(2 * i, forKey: i) == nil)
+      }
+      precondition(d.count == input.count)
+      blackHole(d)
+    }
+
+    self.add(
+      title: "UniqueDictionary<Int, Int> updateValue(_:forKey:), existing",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+        for i in input {
+          d.insertValue(2 * i, forKey: i)
+        }
+        timer.measure {
+          for i in lookups {
+            precondition(d.updateValue(0, forKey: i) != nil)
+          }
+        }
+        precondition(d.count == input.count)
+        blackHole(d)
+      }
+    }
+
+    self.add(
+      title: "UniqueDictionary<Int, Int> updateValue(_:forKey:), insert",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+        for i in input {
+          d.insertValue(2 * i, forKey: i)
+        }
+        timer.measure {
+          for i in lookups {
+            precondition(d.updateValue(0, forKey: input.count + i) == nil)
+          }
+        }
+        precondition(d.count == 2 * input.count)
+        blackHole(d)
+      }
+    }
+
+    self.add(
+      title: "UniqueDictionary<Int, Int> random removals (existing keys)",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+        for i in input {
+          d.insertValue(2 * i, forKey: i)
+        }
+        timer.measure {
+          for i in lookups {
+            precondition(d.removeValue(forKey: i) != nil)
+          }
+        }
+        precondition(d.count == 0)
+        blackHole(d)
+      }
+    }
+
+    self.add(
+      title: "UniqueDictionary<Int, Int> random removals (missing keys)",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        let c = input.count
+        var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+        for i in input {
+          d.insertValue(2 * i, forKey: c + i)
+        }
+        timer.measure {
+          for i in lookups {
+            precondition(d.removeValue(forKey: i) == nil)
+          }
+        }
+        precondition(d.count == input.count)
+        blackHole(d)
       }
     }
 #endif
