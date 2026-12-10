@@ -214,6 +214,7 @@ extension _HTable {
 
 extension _HTable {
   @_transparent
+  @usableFromInline
   @safe
   internal func idealBucket(forHashValue hashValue: Int) -> Bucket {
     let hashValue = UInt(truncatingIfNeeded: hashValue)

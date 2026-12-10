@@ -16,7 +16,7 @@ import InternalCollectionsUtilities
 #endif
 
 extension _HTable {
-  @usableFromInline
+  @inlinable
   internal func find_Small(
     tester: (Bucket) -> Bool,
   ) -> Bucket? {
@@ -30,7 +30,7 @@ extension _HTable {
     return nil
   }
 
-  @usableFromInline
+  @inlinable
   internal func find_Large(
     hashValue: Int,
     tester: (Bucket) -> Bool,

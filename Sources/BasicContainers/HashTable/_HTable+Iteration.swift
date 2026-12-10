@@ -16,7 +16,7 @@ import InternalCollectionsUtilities
 #endif
 
 extension _HTable {
-  @usableFromInline
+  @inlinable
   @_lifetime(borrow self)
   package func makeBucketIterator(
     from start: Bucket = Bucket(offset: 0)
@@ -67,7 +67,7 @@ extension _HTable {
 
     /// Create a new iterator starting at the specified bucket.
     @_effects(releasenone)
-    @usableFromInline
+    @inlinable
     @_lifetime(borrow table)
     package init(table: borrowing _HTable, startingAt bucket: Bucket) {
       assert(table.isValid(bucket) || bucket == table.endBucket)
@@ -114,6 +114,7 @@ extension _HTable.BucketIterator {
   }
 
   @_transparent
+  @usableFromInline
   @_lifetime(self: copy self)
   package mutating func restart() {
     _wrapped = true
@@ -125,6 +126,7 @@ extension _HTable.BucketIterator {
   }
 
   @_transparent
+  @usableFromInline
   @_lifetime(self: copy self)
   package mutating func _wrap() {
     precondition(!_wrapped, "Corrupt hash table")
@@ -191,7 +193,7 @@ extension _HTable.BucketIterator {
     return true
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func wrapToNextBit() {
     _bucket._offset &+= 1
