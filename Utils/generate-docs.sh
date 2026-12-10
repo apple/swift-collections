@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #===----------------------------------------------------------------------
 #
 # This source file is part of the Swift Collections open source project
@@ -13,16 +13,17 @@
 set -eu
 
 shopt -s nullglob
-cd "$(dirname $0)/.."
+cd "$(dirname "$0")/.."
 
 if [ "$(uname)" = "Darwin" ]; then
     swift="xcrun swift"
-    export DOCC_HTML_DIR="$(dirname $(xcrun --find docc))/../share/docc/render"
+    DOCC_HTML_DIR="$(dirname "$(xcrun --find docc)")/../share/docc/render"
+    export DOCC_HTML_DIR
 else
     swift="swift"
 fi
 
-build_dir="$(mktemp -d "/tmp/$(basename $0).XXXXX")"
+build_dir="$(mktemp -d "/tmp/$(basename "$0").XXXXX")"
 echo "Build directory: $build_dir"
 
 output_dir_base=/tmp/foo
@@ -36,7 +37,7 @@ components="\
 if [ $# -eq 0 ]; then
     targets="Collections $components"
 else
-    targets="$@"
+    targets="$*"
 fi
 
 for target in $targets; do

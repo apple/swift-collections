@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #
 # Randomly reorder Swift source files in the specified directory, then
 # try rebuilding the package, in a loop.
@@ -17,9 +17,9 @@ function shuffle() {
     tmp="$(dirname "$input")/tmp"
     mkdir "$tmp"
     local i=0
-    ls "$input"/*.swift | sort -R | while read file; do
+    printf '%s\n' "$input"/*.swift | sort -R | while read -r file; do
         mv "$file" "$tmp/$i.swift"
-        i=$(($i + 1))
+        i=$((i + 1))
     done
 
     mv "$tmp"/*.swift "$input"
@@ -44,5 +44,5 @@ while true; do
     rm -rf .build
     shuffle "$dir"
     xcrun swift build "$@"
-    i="$(($i + 1))"
+    i="$((i + 1))"
 done

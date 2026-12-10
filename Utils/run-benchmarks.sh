@@ -15,10 +15,11 @@ else
 fi
 
 run() {
-  local flags
   flags="-c release"
   flags="$flags -Xswiftc -Xllvm -Xswiftc -align-module-to-page-size"
   flags="$flags --traits ${BENCHMARK_TRAITS:-default}"
+  # $flags is intentionally split into separate arguments.
+  # shellcheck disable=SC2086
   $swift run --package-path "$srcroot" $flags benchmark "$@"
 }
 
@@ -39,7 +40,7 @@ case "$command" in
               "$@"
         ;;
     batch-clean)
-        rm -rf "$out"/results
+        rm -rf "$results"
         ;;
     *)
         run "$command" "$@"

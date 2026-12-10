@@ -17,11 +17,14 @@
 # Note that this is not a fully automated solution -- some manual editing will
 # sometimes be required when e.g. testing the package on older Xcode releases.
 
+# $swift and $spm_flags are intentionally split into separate arguments.
+# shellcheck disable=SC2086
+
 set -eu
 
-cd "$(dirname $0)/.."
+cd "$(dirname "$0")/.."
 
-build_dir="$(mktemp -d "/tmp/$(basename $0).XXXXX")"
+build_dir="$(mktemp -d "/tmp/$(basename "$0").XXXXX")"
 
 bold_on="$(tput bold)"
 bold_off="$(tput sgr0)"
@@ -49,17 +52,17 @@ _count=0
 try() {
     label="$1"
     shift
-    _count=$(($_count + 1))
+    _count=$((_count + 1))
     count="$(printf "%02d" $_count)"
     output="$build_dir/$count.$label.log"
-    echo "$bold_on[$count $label]$bold_off $@"
+    echo "${bold_on}[$count $label]$bold_off $*"
     start="$(date +%s)"
     if "$@" >"$output" 2>&1; then
         end="$(date +%s)"
-        echo "  Completed in $(($end - $start))s"
+        echo "  Completed in $((end - start))s"
     else
         end="$(date +%s)"
-        echo "  ${red_on}${bold_on}Failed in $(($end - $start))s.${bold_off}${red_off}" \
+        echo "  ${red_on}${bold_on}Failed in $((end - start))s.${bold_off}${red_off}" \
              "${red_on}See $output for full console output.${red_off}"
         tail -10 "$output" | sed 's/^/  /'
     fi

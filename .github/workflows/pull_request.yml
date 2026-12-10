@@ -92,8 +92,6 @@ jobs:
       python_lint_check_enabled: false
       # https://github.com/apple/swift-collections/issues/429
       docs_check_enabled: false
-      # https://github.com/apple/swift-collections/issues/430
-      shell_check_enabled: false
       # https://github.com/apple/swift-collections/issues/431
       format_check_enabled: false
       # https://github.com/apple/swift-collections/issues/435
