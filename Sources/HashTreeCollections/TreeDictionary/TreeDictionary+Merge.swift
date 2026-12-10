@@ -144,13 +144,13 @@ extension TreeDictionary {
   /// This example shows how to choose the current or new values for any
   /// duplicate keys:
   ///
-  ///     let dictionary: OrderedDictionary = ["a": 1, "b": 2]
+  ///     let dictionary: TreeDictionary = ["a": 1, "b": 2]
   ///     let newKeyValues = zip(["a", "b"], [3, 4])
   ///
   ///     let keepingCurrent = dictionary.merging(newKeyValues) { (current, _) in current }
-  ///     // ["a": 1, "b": 2]
+  ///     // ["a": 1, "b": 2] (in some order)
   ///     let replacingCurrent = dictionary.merging(newKeyValues) { (_, new) in new }
-  ///     // ["a": 3, "b": 4]
+  ///     // ["a": 3, "b": 4] (in some order)
   ///
   /// - Parameters:
   ///   - other: A sequence of key-value pairs.
@@ -159,12 +159,10 @@ extension TreeDictionary {
   ///     dictionary.
   ///
   /// - Returns: A new dictionary with the combined keys and values of this
-  ///    dictionary and `other`. The order of keys in the result dictionary
-  ///    matches that of `self`, with additional key-value pairs (if any)
-  ///    appended at the end in the order they appear in `other`.
+  ///    dictionary and `other`.
   ///
   /// - Complexity: Expected to be O(`count` + *n*) on average, where *n* is the
-  ///    number of elements in `keysAndValues`, if `Key` implements high-quality
+  ///    number of elements in `other`, if `Key` implements high-quality
   ///    hashing.
   @inlinable
   public func merging(
@@ -189,13 +187,13 @@ extension TreeDictionary {
   /// This example shows how to choose the current or new values for any
   /// duplicate keys:
   ///
-  ///     let dictionary: OrderedDictionary = ["a": 1, "b": 2]
+  ///     let dictionary: TreeDictionary = ["a": 1, "b": 2]
   ///     let newKeyValues = zip(["a", "b"], [3, 4])
   ///
   ///     let keepingCurrent = dictionary.merging(newKeyValues) { (current, _) in current }
-  ///     // ["a": 1, "b": 2]
+  ///     // ["a": 1, "b": 2] (in some order)
   ///     let replacingCurrent = dictionary.merging(newKeyValues) { (_, new) in new }
-  ///     // ["a": 3, "b": 4]
+  ///     // ["a": 3, "b": 4] (in some order)
   ///
   /// - Parameters:
   ///   - other: A sequence of key-value pairs.
@@ -204,12 +202,10 @@ extension TreeDictionary {
   ///     dictionary.
   ///
   /// - Returns: A new dictionary with the combined keys and values of this
-  ///    dictionary and `other`. The order of keys in the result dictionary
-  ///    matches that of `self`, with additional key-value pairs (if any)
-  ///    appended at the end in the order they appear in `other`.
+  ///    dictionary and `other`.
   ///
   /// - Complexity: Expected to be O(`count` + *n*) on average, where *n* is the
-  ///    number of elements in `keysAndValues`, if `Key` implements high-quality
+  ///    number of elements in `other`, if `Key` implements high-quality
   ///    hashing.
   @inlinable
   public func merging(
@@ -234,13 +230,13 @@ extension TreeDictionary {
   /// This example shows how to choose the current or new values for any
   /// duplicate keys:
   ///
-  ///     let dictionary: OrderedDictionary = ["a": 1, "b": 2]
+  ///     let dictionary: TreeDictionary = ["a": 1, "b": 2]
   ///     let newKeyValues = zip(["a", "b"], [3, 4])
   ///
   ///     let keepingCurrent = dictionary.merging(newKeyValues) { (current, _) in current }
-  ///     // ["a": 1, "b": 2]
+  ///     // ["a": 1, "b": 2] (in some order)
   ///     let replacingCurrent = dictionary.merging(newKeyValues) { (_, new) in new }
-  ///     // ["a": 3, "b": 4]
+  ///     // ["a": 3, "b": 4] (in some order)
   ///
   /// - Parameters:
   ///   - other: A sequence of key-value pairs.
@@ -249,12 +245,10 @@ extension TreeDictionary {
   ///     dictionary.
   ///
   /// - Returns: A new dictionary with the combined keys and values of this
-  ///    dictionary and `other`. The order of keys in the result dictionary
-  ///    matches that of `self`, with additional key-value pairs (if any)
-  ///    appended at the end in the order they appear in `other`.
+  ///    dictionary and `other`.
   ///
   /// - Complexity: Expected to be O(`count` + *n*) on average, where *n* is the
-  ///    number of elements in `keysAndValues`, if `Key` implements high-quality
+  ///    number of elements in `other`, if `Key` implements high-quality
   ///    hashing.
   @_disfavoredOverload // https://github.com/apple/swift-collections/issues/125
   @inlinable

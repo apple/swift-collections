@@ -213,7 +213,7 @@ extension Producer where Self: ~Copyable & ~Escapable, Element: ~Copyable {
   /// materializing the elements.
   ///
   /// As soon as the producer has run out of items, all subsequent calls to
-  /// this method stop decrementing `n` and return false.
+  /// this method stop decrementing `n`.
   ///
   /// The default implementation of this method repeatedly calls
   /// `generate(into:)` with a small temporary buffer, immediately discarding
