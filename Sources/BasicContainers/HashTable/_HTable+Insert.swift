@@ -36,10 +36,28 @@ extension _HTable {
   /// factor of 7/8, this also guarantees room for at least `bucketCount / 16`
   /// tombstones between rehashes, so that repeatedly removing and inserting
   /// items in a full table costs amortized O(1) time per operation.
-  @_alwaysEmitIntoClient
   @_transparent
+  @usableFromInline
   internal var _maxUsedBucketCount: Int {
     Int(bitPattern: bucketCount &- bucketCount &>> 4)
+  }
+
+  /// Returns true if inserting `newItemCount` new items might trigger an
+  /// in-place rehash that wouldn't reclaim enough tombstones to be worth it.
+  /// Containers that can grow their storage should do so instead.
+  ///
+  /// This follows Abseil's heuristic: we only rehash in place if the table
+  /// would be at most 25/32 full afterwards. Otherwise repeated insertions and
+  /// removals in a nearly full table would keep rehashing it at short
+  /// intervals. Tables that never see removals are unaffected, as they have no
+  /// tombstones.
+  @inlinable
+  @inline(__always)
+  package func _shouldGrowBeforeInserting(_ newItemCount: Int) -> Bool {
+    guard _tombstoneCount > 0, !isSmall else { return false }
+    let used = count &+ _tombstoneCount &+ newItemCount
+    guard used > _maxUsedBucketCount else { return false }
+    return count &+ newItemCount > Int(bitPattern: bucketCount &* 25 / 32)
   }
 
   /// Mark a free bucket as occupied by a new item with the specified hash

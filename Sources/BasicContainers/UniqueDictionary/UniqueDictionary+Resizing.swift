@@ -20,9 +20,17 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
   @discardableResult
   package mutating func _ensureFreeCapacity(_ freeCapacity: Int) -> Bool {
     let c = count + freeCapacity
-    guard _storage.capacity < c else { return false }
-    _resize(minimumCapacity: c)
-    return true
+    if _storage.capacity < c {
+      _resize(minimumCapacity: c)
+      return true
+    }
+    if unsafe _storage._keys._table._shouldGrowBeforeInserting(freeCapacity) {
+      // The table is nearly full, but has tombstones. Grow it rather than
+      // rehashing it in place.
+      _resize(minimumCapacity: _HTable.maximumCapacity(forScale: _scale) + 1)
+      return true
+    }
+    return false
   }
   
   @inlinable

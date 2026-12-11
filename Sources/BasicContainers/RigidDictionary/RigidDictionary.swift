@@ -125,6 +125,12 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
 
   @_alwaysEmitIntoClient
   @_transparent
+  public var _storageCapacity: Int {
+    _keys._storageCapacity
+  }
+
+  @_alwaysEmitIntoClient
+  @_transparent
   public var _isSmall: Bool {
     _keys._isSmall
   }
