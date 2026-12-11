@@ -396,3 +396,43 @@ extension _HTable.BucketIterator {
     return unsafe Range(uncheckedBounds: (start, end))
   }
 }
+
+extension _HTable {
+  /// Call `body` on each occupied bucket in the table, in increasing order.
+  ///
+  /// This is considerably faster than using a `BucketIterator`, as it does
+  /// not need to maintain iteration state between calls: in large tables, it
+  /// collects the occupancy bits of a word's worth of buckets at a time, and
+  /// directly visits the occupied buckets among them.
+  @inlinable
+  @inline(__always)
+  package func forEachOccupiedBucket(_ body: (Bucket) -> Void) {
+    var remaining = self.count
+    guard remaining > 0 else { return }
+    guard let bytes = unsafe _controlBytes else {
+      // Small tables keep their items in a contiguous prefix of buckets.
+      for i in 0 ..< remaining {
+        body(Bucket(offset: i))
+      }
+      return
+    }
+    // Visit one word's worth of buckets at a time. (Going word by word rather
+    // than group by group makes the inner loop's exit easier to predict.)
+    let bucketCount = self.bucketCount
+    var word = 0
+    var base: UInt = 0
+    while true {
+      var bits = unsafe Self._occupancyWord(
+        UnsafePointer(bytes), bucketCount: bucketCount, word: word
+      ).value
+      while bits != 0 {
+        body(Bucket(offset: base &+ UInt(bits.trailingZeroBitCount)))
+        remaining &-= 1
+        if remaining == 0 { return }
+        bits &= bits &- 1
+      }
+      word &+= 1
+      base &+= Word._capacity
+    }
+  }
+}

@@ -74,10 +74,11 @@ public struct RigidDictionary<
   internal func _deinitializeValues() {
     // Trivial values need no deinitialization; don't bother looking for them.
     guard !_isPOD(Value.self), !isEmpty else { return }
-    let values = unsafe _valueBuf
-    var it = unsafe _keys._table.makeBucketIterator()
-    while let range = it.nextOccupiedRegion() {
-      unsafe values.extracting(range._offsets)._deinitializeElements()
+    let values = unsafe _values
+    unsafe _keys._table.forEachOccupiedBucket { bucket in
+      // Note: `move()` lets the compiler destroy items directly, rather than
+      // through a value witness call (as `deinitialize(count:)` does).
+      _ = unsafe (values + bucket.offset).move()
     }
   }
 }
