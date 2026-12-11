@@ -54,9 +54,6 @@ extension RigidSet: Iterable where Element: ~Copyable {
     package var _bucketIterator: _HTable.BucketIterator
 
     @_alwaysEmitIntoClient
-    package let _endBucket: _Bucket
-
-    @_alwaysEmitIntoClient
     @_lifetime(borrow _set)
     @safe
     package init(
@@ -64,8 +61,6 @@ extension RigidSet: Iterable where Element: ~Copyable {
     ) {
       unsafe self._baseAddress = .init(_set._members)
       self._bucketIterator = unsafe _set._table.makeBucketIterator()
-      self._endBucket = self._bucketIterator._endBucket
-      _bucketIterator.advanceToOccupied()
     }
 
     @_alwaysEmitIntoClient
@@ -77,9 +72,8 @@ extension RigidSet: Iterable where Element: ~Copyable {
       to end: Index
     ) {
       unsafe self._baseAddress = .init(_set._members)
-      self._bucketIterator = unsafe _set._table.makeBucketIterator(from: start._bucket)
-      self._endBucket = end._bucket
-      _bucketIterator.advanceToOccupied()
+      self._bucketIterator = unsafe _set._table.makeBucketIterator(
+        from: start._bucket, to: end._bucket)
     }
 
     @_alwaysEmitIntoClient
@@ -92,23 +86,27 @@ extension RigidSet: Iterable where Element: ~Copyable {
       return unsafe _overrideLifetime(Span(_unsafeElements: items), copying: self)
     }
     
+    /// The bucket holding the next item to be returned, or the end bucket if
+    /// there are no more items.
+    @_alwaysEmitIntoClient
+    @_lifetime(self: copy self)
+    package mutating func _currentBucket() -> _Bucket {
+      guard _bucketIterator.advanceToOccupied() else {
+        return _bucketIterator._endBucket
+      }
+      return _bucketIterator.currentBucket
+    }
+
     @_alwaysEmitIntoClient
     @_lifetime(&self)
     public mutating func nextSpan(maxCount: Int = .max) -> Span<Element> {
       precondition(maxCount > 0, "maxCount must be positive")
-      let start = _bucketIterator.currentBucket
-      if start >= _endBucket {
+      guard
+        let region = _bucketIterator.nextOccupiedRegion(maxCount: maxCount)
+      else {
         return .init()
       }
-      assert(_bucketIterator.isOccupied)
-      _bucketIterator.advanceToUnoccupied(maxCount: maxCount)
-      var end = _bucketIterator.currentBucket
-      _bucketIterator.advanceToOccupied()
-      if _endBucket < end {
-        end = _endBucket
-        _bucketIterator.advanceToEnd()
-      }
-      return unsafe _span(from: start, to: end)
+      return unsafe _span(from: region.lowerBound, to: region.upperBound)
     }
   }
 }

@@ -21,7 +21,17 @@ extension _HTable {
   package func makeBucketIterator(
     from start: Bucket = Bucket(offset: 0)
   ) -> BucketIterator {
-    BucketIterator(table: self, startingAt: start)
+  BucketIterator(table: self, startingAt: start)
+  }
+
+  /// Returns an iterator over the buckets in the range `start ..< end`.
+  /// (In small tables, buckets past `count` are not part of the iteration.)
+  @inlinable
+  @_lifetime(borrow self)
+  package func makeBucketIterator(
+    from start: Bucket, to end: Bucket
+  ) -> BucketIterator {
+    BucketIterator(table: self, startingAt: start, endingAt: end)
   }
 
   /// An iterator construct for visiting a chain of buckets within the hash
@@ -44,57 +54,101 @@ extension _HTable {
     @usableFromInline
     package typealias Word = _HTable.Word
 
-    /// The control bytes of the table we are iterating over.
+    /// The control bytes of the table we are iterating over, or nil if the
+    /// table is small.
     @_alwaysEmitIntoClient
     package let _controlBytes: UnsafePointer<UInt8>?
 
+    /// The number of buckets in the table (zero for small tables).
+    @_alwaysEmitIntoClient
+    package let _bucketCount: UInt
+
+    /// The bucket at which iteration ends. This may precede the end of the
+    /// table.
     @_alwaysEmitIntoClient
     package let _endBucket: Bucket
 
     @_alwaysEmitIntoClient
     package var _bucket: Bucket
 
-    /// Remaining bits not yet processed from the last word read.
+    /// The occupancy bits of the word containing `_bucket`, with bits of
+    /// buckets preceding `_bucket` or following `_endBucket` cleared.
+    /// (Unused in small tables.)
+    ///
+    /// Keeping the word unshifted lets us find and skip entire runs of
+    /// occupied buckets with a handful of instructions.
     @_alwaysEmitIntoClient
-    package var _nextBits: Word
+    package var _bits: UInt
 
-    /// Number of remaining bits not yet processed from the last word read.
-    @_alwaysEmitIntoClient
-    package var _nextBitCount: UInt8
-
-    @_alwaysEmitIntoClient
-    package var _wrapped = false
-
-    /// Create a new iterator starting at the specified bucket.
+    /// Create a new iterator starting at the specified bucket, and running
+    /// until the end of the table.
     @_effects(releasenone)
     @inlinable
     @_lifetime(borrow table)
     package init(table: borrowing _HTable, startingAt bucket: Bucket) {
+      self.init(
+        table: table,
+        startingAt: bucket,
+        // Note: small tables end at `count`, not capacity!
+        endingAt: table.isSmall ? Bucket(offset: table.count) : table.endBucket)
+    }
+
+    /// Create a new iterator over the buckets in `bucket ..< end`.
+    @_effects(releasenone)
+    @inlinable
+    @_lifetime(borrow table)
+    package init(
+      table: borrowing _HTable,
+      startingAt bucket: Bucket,
+      endingAt end: Bucket
+    ) {
       assert(table.isValid(bucket) || bucket == table.endBucket)
-      assert(table.endBucket.bit == 0 || table.endBucket.word == 0) // We rely on this throughout the code below
+      assert(table.isSmall
+        ? end.offset <= table.count
+        : end <= table.endBucket)
       self._bucket = bucket
+      self._endBucket = end
+      self._bits = 0
       if let bytes = unsafe table._controlBytes {
         unsafe self._controlBytes = .init(bytes)
-        self._endBucket = table.endBucket
-        self._nextBits = unsafe _HTable._occupancyWord(
-          .init(bytes), bucketCount: table.bucketCount, word: _bucket.word
-        ).shiftedDown(by: _bucket.bit)
-        if table.endBucket._offset < Word.capacity {
-          self._nextBitCount = UInt8(table.endBucket.bit &- _bucket.bit)
-        } else {
-          self._nextBitCount = UInt8(Word._capacity &- _bucket.bit)
+        self._bucketCount = table.bucketCount
+        if bucket < end {
+          self._bits = unsafe _loadWord() & (~0 &<< bucket.bit)
         }
       } else {
         unsafe self._controlBytes = nil
-        self._endBucket = Bucket(offset: table.count) // Note: not capacity!
-        self._nextBits = .empty
-        self._nextBitCount = 0
+        self._bucketCount = 0
       }
     }
   }
 }
 
 extension _HTable.BucketIterator {
+  /// Returns the occupancy bits of the word containing `_bucket`, excluding
+  /// buckets at or after `_endBucket`.
+  @_alwaysEmitIntoClient
+  @_transparent
+  internal func _loadWord() -> UInt {
+    assert(!isAtEnd)
+    var bits = unsafe _HTable._occupancyWord(
+      _controlBytes.unsafelyUnwrapped,
+      bucketCount: _bucketCount,
+      word: _bucket.word
+    ).value
+    let remainder = _endBucket._offset &- _wordStart
+    if remainder < Word._capacity {
+      bits &= (1 &<< remainder) &- 1
+    }
+    return bits
+  }
+
+  /// The offset of the first bucket in the word containing `_bucket`.
+  @_alwaysEmitIntoClient
+  @_transparent
+  internal var _wordStart: UInt {
+    _bucket._offset & ~Word.wordMask
+  }
+
   @usableFromInline
   @_transparent
   package var currentBucket: Bucket {
@@ -112,37 +166,18 @@ extension _HTable.BucketIterator {
   package var isOccupied: Bool {
     assert(!isAtEnd)
     if unsafe _controlBytes == nil { return true }
-    return _nextBits.contains(0)
-  }
-
-  @_transparent
-  @usableFromInline
-  @_lifetime(self: copy self)
-  package mutating func restart() {
-    _wrapped = true
-    _bucket._offset = 0
-    if let words = unsafe _controlBytes {
-      _nextBits = unsafe _HTable._occupancyWord(words, bucketCount: _endBucket._offset, word: _bucket.word)
-      _nextBitCount = UInt8(Swift.min(Word._capacity, _endBucket._offset))
-    }
-  }
-
-  @_transparent
-  @usableFromInline
-  @_lifetime(self: copy self)
-  package mutating func _wrap() {
-    precondition(!_wrapped, "Corrupt hash table")
-    restart()
+    return _bits & (1 &<< _bucket.bit) != 0
   }
 
   @inlinable
   @_lifetime(self: copy self)
   package mutating func advanceToEnd() {
     _bucket = _endBucket
-    _nextBits = .empty
-    _nextBitCount = 0
+    _bits = 0
   }
 
+  /// Move to the start of the next word, loading its occupancy bits.
+  /// Returns false if this reaches the end of the table.
   @inlinable
   @discardableResult
   @_lifetime(self: copy self)
@@ -153,23 +188,10 @@ extension _HTable.BucketIterator {
       advanceToEnd()
       return false
     }
-    if let words = unsafe _controlBytes {
-      _nextBits = unsafe _HTable._occupancyWord(words, bucketCount: _endBucket._offset, word: _bucket.word)
-      _nextBitCount = UInt8(Word._capacity)
+    if unsafe _controlBytes != nil {
+      _bits = unsafe _loadWord()
     }
     return true
-  }
-
-  @inlinable
-  @_lifetime(self: copy self)
-  package mutating func _wrapToNextWord() {
-    _bucket.advanceToNextWord()
-    if isAtEnd {
-      _wrap()
-    } else if let words = unsafe _controlBytes {
-      _nextBits = unsafe _HTable._occupancyWord(words, bucketCount: _endBucket._offset, word: _bucket.word)
-      _nextBitCount = UInt8(Word._capacity)
-    }
   }
 
   @inlinable
@@ -182,36 +204,13 @@ extension _HTable.BucketIterator {
       advanceToEnd()
       return false
     }
-    guard let words = unsafe _controlBytes else { return true }
-    assert(_nextBitCount > 0)
-    _nextBitCount &-= 1
-    if _nextBitCount > 0 {
-      _nextBits = _nextBits.shiftedDown(by: 1)
+    guard unsafe _controlBytes != nil else { return true }
+    if _bucket.isOnWordBoundary {
+      _bits = unsafe _loadWord()
     } else {
-      assert(_bucket.bit == 0)
-      _nextBits = unsafe _HTable._occupancyWord(words, bucketCount: _endBucket._offset, word: _bucket.word)
-      _nextBitCount = UInt8(Word._capacity)
+      _bits &= ~0 &<< _bucket.bit
     }
     return true
-  }
-
-  @inlinable
-  @_lifetime(self: copy self)
-  package mutating func wrapToNextBit() {
-    _bucket._offset &+= 1
-    if isAtEnd {
-      _wrap()
-      return
-    }
-    guard let words = unsafe _controlBytes else { return }
-    assert(_nextBitCount > 0)
-    _nextBitCount &-= 1
-    if _nextBitCount > 0 {
-      _nextBits = _nextBits.shiftedDown(by: 1)
-    } else {
-      _nextBits = unsafe _HTable._occupancyWord(words, bucketCount: _endBucket._offset, word: _bucket.word)
-      _nextBitCount = UInt8(Word._capacity)
-    }
   }
 
   /// If the current bucket is already occupied, this does nothing.
@@ -223,15 +222,11 @@ extension _HTable.BucketIterator {
     if unsafe _controlBytes == nil {
       return true
     }
-    while true {
-      if let first = _nextBits.firstMember {
-        _nextBits = _nextBits.shiftedDown(by: first)
-        _nextBitCount &-= UInt8(first)
-        _bucket._offset &+= first
-        break
-      }
+    while _bits == 0 {
       guard _advanceToNextWord() else { return false }
     }
+    // Buckets preceding `_bucket` are clear, so this never moves backwards.
+    _bucket._offset = _wordStart | UInt(bitPattern: _bits.trailingZeroBitCount)
     return true
   }
 
@@ -250,42 +245,24 @@ extension _HTable.BucketIterator {
       return true
     }
     while true {
-      if let first = _nextBits.firstMember {
-        let c = Swift.min(remainder, first)
-        _nextBits = _nextBits.shiftedDown(by: c)
-        _nextBitCount &-= UInt8(c)
-        _bucket._offset &+= c
-        remainder &-= c
-        break
+      // Skipped buckets are all unoccupied, so `_bits` needs no updates.
+      if _bits != 0 {
+        let next = _wordStart | UInt(bitPattern: _bits.trailingZeroBitCount)
+        _bucket._offset &+= Swift.min(next &- _bucket._offset, remainder)
+        return true
       }
-      if remainder < _nextBitCount {
-        _nextBits = _nextBits.shiftedDown(by: remainder)
-        _nextBitCount &-= UInt8(remainder)
+      let distance = Word._capacity &- _bucket.bit
+      if remainder < distance {
         _bucket._offset &+= remainder
-        remainder = 0
-        break
+        if isAtEnd {
+          advanceToEnd()
+          return false
+        }
+        return true
       }
-      remainder &-= UInt(_nextBitCount)
+      remainder &-= distance
       guard _advanceToNextWord() else { return false }
-    }
-    return true
-  }
-
-  @inlinable
-  @_lifetime(self: copy self)
-  package mutating func wrapToOccupied() {
-    if unsafe _controlBytes == nil {
-      wrapToNextBit()
-      return
-    }
-    while true {
-      if let first = _nextBits.firstMember {
-        _nextBits = _nextBits.shiftedDown(by: first)
-        _nextBitCount &-= UInt8(first)
-        _bucket._offset &+= first
-        break
-      }
-      _wrapToNextWord()
+      if remainder == 0 { return true }
     }
   }
 
@@ -294,22 +271,7 @@ extension _HTable.BucketIterator {
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToUnoccupied() -> Bool {
-    assert(!isAtEnd)
-    if unsafe _controlBytes == nil {
-      _bucket = _endBucket
-      return false
-    }
-    while true {
-      let emptyBits = Word(upTo: UInt(_nextBitCount)).subtracting(_nextBits)
-      if let first = emptyBits.firstMember {
-        _nextBits = _nextBits.shiftedDown(by: first)
-        _nextBitCount &-= UInt8(first)
-        _bucket._offset &+= first
-        break
-      }
-      guard _advanceToNextWord() else { return false }
-    }
-    return true
+    advanceToUnoccupied(maxCount: .max)
   }
 
   /// If the current bucket is already unoccupied, this does nothing.
@@ -327,44 +289,30 @@ extension _HTable.BucketIterator {
       _bucket._offset &+= delta
       return false
     }
-    while remainder > 0 {
-      let emptyBits = Word(upTo: UInt(_nextBitCount)).subtracting(_nextBits)
-      if let first = emptyBits.firstMember {
-        let c = Swift.min(remainder, first)
-        _nextBits = _nextBits.shiftedDown(by: c)
-        _nextBitCount &-= UInt8(c)
-        _bucket._offset &+= c
-        remainder &-= c
-        break
-      }
-      if remainder < _nextBitCount {
-        _nextBits = _nextBits.shiftedDown(by: remainder)
-        _nextBitCount &-= UInt8(remainder)
-        _bucket._offset &+= remainder
-        remainder = 0
-        break
-      }
-      remainder &-= UInt(_nextBitCount)
-      guard _advanceToNextWord() else { return false }
-    }
-    return true
-  }
-
-  @inlinable
-  @_lifetime(self: copy self)
-  package mutating func wrapToUnoccupied() {
-    if unsafe _controlBytes == nil {
-      _bucket = _endBucket
-      return
-    }
     while true {
-      if let first = _nextBits.complement().firstMember {
-        _nextBits = _nextBits.shiftedDown(by: first)
-        _nextBitCount &-= UInt8(first)
-        _bucket._offset &+= first
-        break
+      // Bits preceding `_bucket` are clear in `_bits`, so they must be
+      // masked out here.
+      let empties = ~_bits & (~0 &<< _bucket.bit)
+      if empties != 0 {
+        let next = _wordStart | UInt(bitPattern: empties.trailingZeroBitCount)
+        _bucket._offset &+= Swift.min(next &- _bucket._offset, remainder)
+        if isAtEnd {
+          // Buckets at or after `_endBucket` are reported as empty.
+          advanceToEnd()
+          return false
+        }
+        _bits &= ~0 &<< _bucket.bit
+        return true
       }
-      _wrapToNextWord()
+      let distance = Word._capacity &- _bucket.bit
+      if remainder < distance {
+        _bucket._offset &+= remainder
+        _bits &= ~0 &<< _bucket.bit
+        return true
+      }
+      remainder &-= distance
+      guard _advanceToNextWord() else { return false }
+      if remainder == 0 { return true }
     }
   }
 
@@ -374,6 +322,24 @@ extension _HTable.BucketIterator {
     maxCount: Int = .max
   ) -> Range<Bucket>? {
     assert(maxCount > 0)
+    if unsafe _controlBytes != nil {
+      // Fast path: look for a run of occupied buckets that ends within the
+      // current word. Adding the lowest set bit to `_bits` carries through
+      // the entire run, so the run ends at the lowest set bit of `sum`, and
+      // `_bits & sum` clears it. (If the run reaches the top of the word,
+      // `sum` overflows to zero.)
+      let bits = _bits
+      let sum = bits &+ (bits & (0 &- bits))
+      let first = UInt(bitPattern: bits.trailingZeroBitCount)
+      let end = UInt(bitPattern: sum.trailingZeroBitCount)
+      if sum != 0, end &- first <= UInt(bitPattern: maxCount) {
+        let base = _wordStart
+        _bucket._offset = base | end
+        _bits = bits & sum
+        return unsafe Range(uncheckedBounds: (
+          Bucket(offset: base | first), _bucket))
+      }
+    }
     guard self.advanceToOccupied() else { return nil }
     assert(self.isOccupied)
     let start = self.currentBucket
@@ -388,7 +354,7 @@ extension _HTable.BucketIterator {
     maxCount: Int = .max
   ) -> Range<Bucket>? {
     assert(maxCount > 0)
-    guard self.advanceToUnoccupied() else { return nil }
+    guard !isAtEnd, self.advanceToUnoccupied() else { return nil }
     assert(!self.isOccupied)
     let start = self.currentBucket
     self.advanceToOccupied(maxCount: maxCount)

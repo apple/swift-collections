@@ -334,6 +334,79 @@ class RigidSetTests: CollectionTestCase {
     }
   }
 
+  func test_bucketIterator_regions() {
+    // Greedily split runs of buckets matching `value` into chunks.
+    func chunks(
+      of value: Bool, in flags: [Bool], from start: Int, maxCount: Int
+    ) -> [Range<Int>] {
+      var result: [Range<Int>] = []
+      var i = start
+      while i < flags.count {
+        guard flags[i] == value else { i += 1; continue }
+        var j = i
+        while j < flags.count, flags[j] == value, j - i < maxCount { j += 1 }
+        result.append(i ..< j)
+        i = j
+      }
+      return result
+    }
+
+    withEvery("scale", in: 4 ... 8 as ClosedRange<UInt8>) { scale in
+      let capacity = _HTable.maximumCapacity(forScale: scale)
+      withEvery("count", in: [capacity / 2, capacity]) { count in
+        var s = RigidSet<Int>(capacity: capacity)
+        for i in 0 ..< count {
+          s.insert(i)
+        }
+        let bucketCount = unsafe Int(s._table.bucketCount)
+        let occupied = (0 ..< bucketCount).map {
+          unsafe s._table.bitmap.isOccupied(_HTable.Bucket(offset: $0))
+        }
+        withEvery("start", in: 0 ... bucketCount) { start in
+          // Sample end buckets, including some around word boundaries.
+          let wordStart = start & ~63
+          let ends = Set(
+            [start, start + 1, start + 5, bucketCount]
+            + [63, 64, 65, 127, 128, 129].map { wordStart + $0 }
+          ).filter { $0 >= start && $0 <= bucketCount }.sorted()
+          withEvery("end", in: ends) { end in
+            let startBucket = _HTable.Bucket(offset: start)
+            let endBucket = _HTable.Bucket(offset: end)
+            let expected = Array(occupied[..<end])
+            var it = unsafe s._table.makeBucketIterator(
+              from: startBucket, to: endBucket)
+            var flags: [Bool] = []
+            while !it.isAtEnd {
+              flags.append(it.isOccupied)
+              it.advanceToNextBit()
+            }
+            expectEqualElements(flags, expected[start...])
+
+            withEvery("maxCount", in: [1, 3, 64, Int.max]) { maxCount in
+              withEvery("value", in: [true, false]) { value in
+                var it = unsafe s._table.makeBucketIterator(
+                  from: startBucket, to: endBucket)
+                var actual: [Range<Int>] = []
+                while true {
+                  let next = value
+                    ? it.nextOccupiedRegion(maxCount: maxCount)
+                    : it.nextUnoccupiedRegion(maxCount: maxCount)
+                  guard let next else { break }
+                  actual.append(
+                    next.lowerBound.offset ..< next.upperBound.offset)
+                }
+                expectEqualElements(
+                  actual,
+                  chunks(
+                    of: value, in: expected, from: start, maxCount: maxCount))
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
 #if compiler(>=6.4) && UnstableContainersPreview
   @available(SwiftStdlib 6.4, *)
   func test_validate_Container() {
@@ -358,6 +431,59 @@ class RigidSetTests: CollectionTestCase {
           items,
           expectedContents: expected,
           by: { $0.payload == $1 })
+      }
+    }
+  }
+
+  @available(SwiftStdlib 6.4, *)
+  func test_borrowing_iterator_subranges() {
+    // Include full tables, which have long runs of occupied buckets that
+    // cross word boundaries.
+    let counts = [0, 3, _HTable.maximumUnhashedCount]
+      + (4 ... 9).map { _HTable.maximumCapacity(forScale: $0) }
+    withEvery("count", in: counts) { count in
+      var s = RigidSet<Int>(capacity: count)
+      for i in 0 ..< count {
+        s.insert(i)
+      }
+      var indices: [RigidSet<Int>.Index] = []
+      var i = s.startIndex
+      while i != s.endIndex {
+        indices.append(i)
+        i = s.index(after: i)
+      }
+      indices.append(s.endIndex)
+      let step = Swift.max(1, indices.count / 16)
+      let offsets = Array(stride(from: 0, to: indices.count - 1, by: step))
+        + [indices.count - 1]
+      withEvery("a", in: offsets) { a in
+        withEvery("b", in: offsets.filter { $0 >= a }) { b in
+          withEvery("maxCount", in: [1, 3, 64, Int.max]) { maxCount in
+            var it = s.makeBorrowingIterator(from: indices[a], to: indices[b])
+            var pos = a
+            while true {
+              expectEqual(s.currentIndex(of: &it), indices[pos])
+              let span = it.nextSpan(maxCount: maxCount)
+              if span.isEmpty { break }
+              expectLessThanOrEqual(span.count, maxCount)
+              for k in span.indices {
+                guard pos < b else {
+                  expectFailure("Iterator went past its end")
+                  return
+                }
+                expectEqual(span[k], s[indices[pos]])
+                pos += 1
+              }
+              if maxCount == .max, pos < b {
+                // Spans must cover entire runs of occupied buckets.
+                expectNotEqual(
+                  indices[pos]._offset, indices[pos - 1]._offset + 1,
+                  "Span ended early")
+              }
+            }
+            expectEqual(pos, b)
+          }
+        }
       }
     }
   }
