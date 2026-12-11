@@ -39,6 +39,18 @@ import InternalCollectionsUtilities
 // Groups are loaded at arbitrary (unaligned) bucket offsets; to allow this
 // near the end of the table, the first `groupWidth` control bytes are mirrored
 // after the last bucket.
+//
+// Alternative probing schemes we tried (Dec 2026), none of which were faster:
+//
+// - Aligning groups to multiples of `groupWidth` lengthens probe sequences,
+//   and it makes more removals leave tombstones.
+// - Aligned groups with double hashing (deriving the stride from the hash
+//   value) shortens unsuccessful probes by ~15%, but its extra arithmetic
+//   makes lookups 4-13% slower and churn 5-25% slower.
+// - Skipping the adjacent group (growing the stride by `3 * groupWidth`)
+//   also shortens unsuccessful probes by ~15%, but it gave no measurable
+//   speedup, slightly increased the tombstone rate, and looked slower in
+//   cache-bound tables.
 
 extension _HTable {
   /// The number of control bytes processed at once during lookups.
