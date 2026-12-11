@@ -135,7 +135,7 @@ extension _HTable.BucketIterator {
     restart()
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func advanceToEnd() {
     _bucket = _endBucket
@@ -143,7 +143,7 @@ extension _HTable.BucketIterator {
     _nextBitCount = 0
   }
 
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func _advanceToNextWord() -> Bool {
@@ -160,7 +160,7 @@ extension _HTable.BucketIterator {
     return true
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func _wrapToNextWord() {
     _bucket.advanceToNextWord()
@@ -172,7 +172,7 @@ extension _HTable.BucketIterator {
     }
   }
 
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToNextBit() -> Bool {
@@ -215,7 +215,7 @@ extension _HTable.BucketIterator {
   }
 
   /// If the current bucket is already occupied, this does nothing.
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToOccupied() -> Bool {
@@ -236,7 +236,7 @@ extension _HTable.BucketIterator {
   }
 
   /// If the current bucket is already occupied, this does nothing.
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToOccupied(
@@ -271,7 +271,7 @@ extension _HTable.BucketIterator {
     return true
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func wrapToOccupied() {
     if unsafe _controlBytes == nil {
@@ -290,7 +290,7 @@ extension _HTable.BucketIterator {
   }
 
   /// If the current bucket is already unoccupied, this does nothing.
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToUnoccupied() -> Bool {
@@ -313,7 +313,7 @@ extension _HTable.BucketIterator {
   }
 
   /// If the current bucket is already unoccupied, this does nothing.
-  @usableFromInline
+  @inlinable
   @discardableResult
   @_lifetime(self: copy self)
   package mutating func advanceToUnoccupied(
@@ -350,7 +350,7 @@ extension _HTable.BucketIterator {
     return true
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func wrapToUnoccupied() {
     if unsafe _controlBytes == nil {
@@ -368,7 +368,7 @@ extension _HTable.BucketIterator {
     }
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func nextOccupiedRegion(
     maxCount: Int = .max
@@ -382,7 +382,7 @@ extension _HTable.BucketIterator {
     return unsafe Range(uncheckedBounds: (start, end))
   }
 
-  @usableFromInline
+  @inlinable
   @_lifetime(self: copy self)
   package mutating func nextUnoccupiedRegion(
     maxCount: Int = .max

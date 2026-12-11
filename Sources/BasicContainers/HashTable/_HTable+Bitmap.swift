@@ -89,20 +89,24 @@ extension _HTable.Bitmap {
   @inlinable
   package func firstOccupiedBucket(from start: Bucket) -> Bucket? {
     guard isValid(start) else { return nil }
-
-    var word = start.word
-    var bits = _word(word)
-    bits.removeAll(upTo: start.bit)
-
+    // Scan control bytes directly, a group at a time. This is much cheaper
+    // than synthesizing whole bitmap words when the next occupied bucket is
+    // nearby (which is the common case).
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    let groupWidth = UInt(bitPattern: _HTable.groupWidth)
+    var offset = start._offset
     while true {
-      if let bit = bits.firstMember {
-        return Bucket(word: word, bit: bit)
+      let occupied = unsafe _HTable.Group(
+        bytes + Int(bitPattern: offset)).bits & _HTable.Group._highs
+      if occupied != 0 {
+        let result = offset &+ UInt(
+          bitPattern: occupied.trailingZeroBitCount &>> 3)
+        // Groups that reach past the last bucket include mirrored control
+        // bytes; anything we find there means there are no more items.
+        return result < _bucketCount ? Bucket(offset: result) : nil
       }
-      word &+= 1
-      if word >= _wordCount {
-        return nil
-      }
-      bits = _word(word)
+      offset &+= groupWidth
+      if offset >= _bucketCount { return nil }
     }
   }
 

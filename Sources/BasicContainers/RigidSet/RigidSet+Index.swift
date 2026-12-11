@@ -114,10 +114,15 @@ extension RigidSet where Element: ~Copyable {
 
   @inlinable
   public func index(after index: Index) -> Index {
-    _checkItemIndex(index)
+    // We only check that `index` is below `endIndex`, not that it addresses
+    // an occupied bucket. This is enough to keep this operation memory safe,
+    // as it does not access any items. (Subscripts do check occupancy.)
     if _isSmall {
+      precondition(index._bucket._offset < UInt(bitPattern: count),
+                   "Index out of bounds")
       return Index(_bucket: _Bucket(offset: index._bucket._offset &+ 1))
     }
+    precondition(unsafe _table.isValid(index._bucket), "Index out of bounds")
     var start = index._bucket
     start._offset &+= 1
     guard unsafe start < _table.endBucket else { return Index(_bucket: start) }
