@@ -15,19 +15,19 @@ import CollectionsBenchmark
 
 extension Benchmark {
   public mutating func addArrayBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(Array(0 ..< size))
+      return Array(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(Array(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        Array(buffer)
       }
     }
 
@@ -133,7 +133,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> append",
       input: [Int].self
     ) { input in
@@ -142,10 +142,10 @@ extension Benchmark {
         array.append(i)
       }
       precondition(array.count == input.count)
-      blackHole(array)
+      return array
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> append, reserving capacity",
       input: [Int].self
     ) { input in
@@ -154,10 +154,10 @@ extension Benchmark {
       for i in input {
         array.append(i)
       }
-      blackHole(array)
+      return array
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> prepend",
       input: [Int].self
     ) { input in
@@ -165,10 +165,10 @@ extension Benchmark {
       for i in input {
         array.insert(i, at: 0)
       }
-      blackHole(array)
+      return array
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> prepend, reserving capacity",
       input: [Int].self
     ) { input in
@@ -177,21 +177,21 @@ extension Benchmark {
       for i in input {
         array.insert(i, at: 0)
       }
-      blackHole(array)
+      return array
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> kalimba",
       input: [Int].self
     ) { input in
-      blackHole(input.kalimbaOrdered())
+      return input.kalimbaOrdered()
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Array<Int> kalimba fast",
       input: [Int].self
     ) { input in
-      blackHole(input.kalimbaOrdered3())
+      return input.kalimbaOrdered3()
     }
 
     self.add(
@@ -273,6 +273,20 @@ extension Benchmark {
         }
         blackHole(array)
       }
+    }
+
+    self.addDestruction(
+      title: "Array<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return input.map { $0 }
+    }
+
+    self.addDestruction(
+      title: "Array<String> deinit",
+      input: [Int].self
+    ) { input in
+      return input.map { String($0) }
     }
   }
 }

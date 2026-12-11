@@ -67,7 +67,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDictionary<Int, Int> insertValue(_:forKey:)",
       input: [Int].self
     ) { input in
@@ -76,10 +76,10 @@ extension Benchmark {
         precondition(d.insertValue(2 * i, forKey: i) == nil)
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDictionary<Int, Int> insertValue(_:forKey:), reserving capacity",
       input: [Int].self
     ) { input in
@@ -88,7 +88,7 @@ extension Benchmark {
         precondition(d.insertValue(2 * i, forKey: i) == nil)
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -189,7 +189,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDictionary<Int, Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -203,7 +203,29 @@ extension Benchmark {
         }
       }
       precondition(d.count == input.count - input.count / 2)
-      blackHole(d)
+      return d
+    }
+
+    self.addDestruction(
+      title: "UniqueDictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDictionary<Int, Int>(minimumCapacity: input.count)
+      for i in input {
+        d.insertValue(2 * i, forKey: i)
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "UniqueDictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDictionary<Int, String>(minimumCapacity: input.count)
+      for i in input {
+        d.insertValue(String(2 * i), forKey: i)
+      }
+      return d
     }
 #endif
   }

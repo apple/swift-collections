@@ -191,7 +191,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedDictionary<Int, Int> subscript, append, unique",
       input: [Int].self
     ) { input in
@@ -200,10 +200,10 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedDictionary<Int, Int> subscript, append, shared",
       input: [Int].self
     ) { input in
@@ -214,10 +214,10 @@ extension Benchmark {
         blackHole((copy, d))
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedDictionary<Int, Int> subscript, append, reserving capacity",
       input: [Int].self
     ) { input in
@@ -227,7 +227,7 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -832,5 +832,18 @@ extension Benchmark {
       }
     }
 
+    self.addDestruction(
+      title: "OrderedDictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      return OrderedDictionary(uniqueKeysWithValues: input.lazy.map { ($0, 2 * $0) })
+    }
+
+    self.addDestruction(
+      title: "OrderedDictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      return OrderedDictionary(uniqueKeysWithValues: input.lazy.map { ($0, String(2 * $0)) })
+    }
   }
 }

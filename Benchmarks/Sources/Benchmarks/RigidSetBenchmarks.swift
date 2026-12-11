@@ -65,7 +65,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidSet<Int> insert",
       input: [Int].self
     ) { input in
@@ -74,7 +74,7 @@ extension Benchmark {
         precondition(set.insert(i) == nil)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -157,7 +157,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidSet<Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -171,7 +171,29 @@ extension Benchmark {
         }
       }
       precondition(set.count == input.count - input.count / 2)
-      blackHole(set)
+      return set
+    }
+
+    self.addDestruction(
+      title: "RigidSet<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var set = RigidSet<Int>(capacity: input.count)
+      for item in input.lazy.map({ $0 }) {
+        set.insert(item)
+      }
+      return set
+    }
+
+    self.addDestruction(
+      title: "RigidSet<String> deinit",
+      input: [Int].self
+    ) { input in
+      var set = RigidSet<String>(capacity: input.count)
+      for item in input.lazy.map({ String($0) }) {
+        set.insert(item)
+      }
+      return set
     }
 #endif
   }

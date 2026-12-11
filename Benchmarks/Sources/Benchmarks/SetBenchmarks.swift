@@ -35,19 +35,19 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(Set(0 ..< size))
+      return Set(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(Set(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        Set(buffer)
       }
     }
 
@@ -100,7 +100,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert",
       input: [Int].self
     ) { input in
@@ -109,10 +109,10 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert, reserving capacity",
       input: [Int].self
     ) { input in
@@ -122,10 +122,10 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert, shared",
       input: [Int].self
     ) { input in
@@ -136,7 +136,7 @@ extension Benchmark {
         blackHole(copy)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -559,7 +559,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -573,7 +573,29 @@ extension Benchmark {
         }
       }
       precondition(set.count == input.count - input.count / 2)
-      blackHole(set)
+      return set
+    }
+
+    self.addDestruction(
+      title: "Set<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var set = Set<Int>(minimumCapacity: input.count)
+      for item in input.lazy.map({ $0 }) {
+        set.insert(item)
+      }
+      return set
+    }
+
+    self.addDestruction(
+      title: "Set<String> deinit",
+      input: [Int].self
+    ) { input in
+      var set = Set<String>(minimumCapacity: input.count)
+      for item in input.lazy.map({ String($0) }) {
+        set.insert(item)
+      }
+      return set
     }
     
   }

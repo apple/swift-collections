@@ -16,19 +16,19 @@ import HashTreeCollections
 
 extension Benchmark {
   public mutating func addTreeSetBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeSet<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(TreeSet(0 ..< size))
+      return TreeSet(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeSet<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(TreeSet(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        TreeSet(buffer)
       }
     }
 
@@ -81,7 +81,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeSet<Int> insert",
       input: [Int].self
     ) { input in
@@ -90,10 +90,10 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeSet<Int> insert, shared",
       input: [Int].self
     ) { input in
@@ -104,7 +104,7 @@ extension Benchmark {
         blackHole(copy)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.addSimple(
@@ -137,8 +137,10 @@ extension Benchmark {
     ) { input, removals in
       return { timer in
         var set = TreeSet(input)
-        for i in removals {
-          set.remove(i)
+        timer.measure {
+          for i in removals {
+            set.remove(i)
+          }
         }
         precondition(set.isEmpty)
         blackHole(set)
@@ -151,10 +153,12 @@ extension Benchmark {
     ) { input, removals in
       return { timer in
         var set = TreeSet(input)
-        for i in removals {
-          let copy = set
-          set.remove(i)
-          blackHole(copy)
+        timer.measure {
+          for i in removals {
+            let copy = set
+            set.remove(i)
+            blackHole(copy)
+          }
         }
         precondition(set.isEmpty)
         blackHole(set)
@@ -474,6 +478,19 @@ extension Benchmark {
         }
       }
     }
-    
+
+    self.addDestruction(
+      title: "TreeSet<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return TreeSet(input.lazy.map { $0 })
+    }
+
+    self.addDestruction(
+      title: "TreeSet<String> deinit",
+      input: [Int].self
+    ) { input in
+      return TreeSet(input.lazy.map { String($0) })
+    }
   }
 }

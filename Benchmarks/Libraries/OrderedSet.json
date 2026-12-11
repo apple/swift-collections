@@ -251,6 +251,14 @@
             },
           ]
         },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "OrderedSet<Int> deinit",
+            "OrderedSet<String> deinit",
+          ]
+        }
       ]
     },
     {
@@ -756,6 +764,22 @@
             },
           ]
         },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "OrderedSet<Int> deinit",
+            "Set<Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "OrderedSet<String> deinit",
+            "Set<String> deinit",
+          ]
+        }
       ]
     },
     {

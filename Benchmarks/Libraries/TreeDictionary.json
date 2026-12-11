@@ -38,6 +38,14 @@
             "TreeDictionary<Int, Int> random removals (existing keys)",
             "TreeDictionary<Int, Int> random removals (missing keys)",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "TreeDictionary<Int, Int> deinit",
+            "TreeDictionary<Int, String> deinit",
+          ]
         }
       ]
     },
@@ -205,6 +213,22 @@
             "OrderedDictionary<Int, Int> updateValue(_:forKey:), append"
           ]
         },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "TreeDictionary<Int, Int> deinit",
+            "Dictionary<Int, Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "TreeDictionary<Int, String> deinit",
+            "Dictionary<Int, String> deinit",
+          ]
+        }
       ]
     },
   ]

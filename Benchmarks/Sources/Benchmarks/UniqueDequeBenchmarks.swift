@@ -19,52 +19,48 @@ import DequeModule
 fileprivate func blackHole(_ value: Int) {}
 
 @inline(never)
-@_optimize(none)
-fileprivate func blackHole(_ value: borrowing UniqueDeque<Int>) {}
-
-@inline(never)
-fileprivate func append(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func append(_ input: UnsafeBufferPointer<Int>) -> UniqueDeque<Int> {
   var deque = UniqueDeque<Int>()
   for i in input {
     deque.append(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
-fileprivate func appendReserveCapacity(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func appendReserveCapacity(_ input: UnsafeBufferPointer<Int>) -> UniqueDeque<Int> {
   var deque = UniqueDeque<Int>(minimumCapacity: input.count)
   for i in input {
     deque.append(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
-fileprivate func prepend(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func prepend(_ input: UnsafeBufferPointer<Int>) -> UniqueDeque<Int> {
   var deque = UniqueDeque<Int>()
   for i in input {
     deque.prepend(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
-fileprivate func prependReserveCapacity(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func prependReserveCapacity(_ input: UnsafeBufferPointer<Int>) -> UniqueDeque<Int> {
   var deque = UniqueDeque<Int>(minimumCapacity: input.count)
   for i in input {
     deque.prepend(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
-fileprivate func randomInsertions(_ insertions: UnsafeBufferPointer<Int>) {
+fileprivate func randomInsertions(_ insertions: UnsafeBufferPointer<Int>) -> UniqueDeque<Int> {
   var deque = UniqueDeque<Int>()
   for i in insertions.indices {
     deque.insert(i, at: insertions[i])
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
@@ -76,49 +72,59 @@ fileprivate func sequentialIteration(_ deque: borrowing UniqueDeque<Int>) {
 
 extension Benchmark {
   public mutating func addUniqueDequeBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDeque<Int> append",
       input: [Int].self
     ) { input in
+      var result: UniqueDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        append($0)
+        result = append($0)
       }
+      return result.take()!
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDeque<Int> append, reserving capacity",
       input: [Int].self
     ) { input in
+      var result: UniqueDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        appendReserveCapacity($0)
+        result = appendReserveCapacity($0)
       }
+      return result.take()!
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDeque<Int> prepend",
       input: [Int].self
     ) { input in
+      var result: UniqueDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        prepend($0)
+        result = prepend($0)
       }
+      return result.take()!
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDeque<Int> prepend, reserving capacity",
       input: [Int].self
     ) { input in
+      var result: UniqueDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        prependReserveCapacity($0)
+        result = prependReserveCapacity($0)
       }
+      return result.take()!
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueDeque<Int> random insertions",
       input: Insertions.self
     ) { insertions in
+      var result: UniqueDeque<Int>? = nil
       insertions.values.withUnsafeBufferPointer {
-        randomInsertions($0)
+        result = randomInsertions($0)
       }
+      return result.take()!
     }
 
     self.add(
@@ -129,6 +135,28 @@ extension Benchmark {
       return { timer in
         sequentialIteration(deque)
       }
+    }
+
+    self.addDestruction(
+      title: "UniqueDeque<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDeque<Int>(minimumCapacity: input.count)
+      for i in input {
+        d.append(i)
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "UniqueDeque<String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = UniqueDeque<String>(minimumCapacity: input.count)
+      for i in input {
+        d.append(String(i))
+      }
+      return d
     }
   }
 }

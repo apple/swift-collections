@@ -17,21 +17,21 @@ import CppBenchmarks
 
 extension Benchmark {
   public mutating func addHeapBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Heap<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(Heap(0..<size))
+      return Heap(0..<size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Heap<Int> init from buffer",
       input: [Int].self
     ) { input in
-      blackHole(Heap(input))
+      return Heap(input)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Heap<Int> insert",
       input: [Int].self
     ) { input in
@@ -40,7 +40,7 @@ extension Benchmark {
         queue.insert(i)
       }
       precondition(queue.count == input.count)
-      blackHole(queue)
+      return queue
     }
 
     self.add(
@@ -49,7 +49,9 @@ extension Benchmark {
     ) { (existing, new) in
       return { timer in
         var queue = Heap(existing)
-        queue.insert(contentsOf: new)
+        timer.measure {
+          queue.insert(contentsOf: new)
+        }
         precondition(queue.count == existing.count + new.count)
         blackHole(queue)
       }
@@ -85,6 +87,20 @@ extension Benchmark {
         precondition(queue.isEmpty)
         blackHole(queue)
       }
+    }
+
+    self.addDestruction(
+      title: "Heap<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return Heap(input.lazy.map { $0 })
+    }
+
+    self.addDestruction(
+      title: "Heap<String> deinit",
+      input: [Int].self
+    ) { input in
+      return Heap(input.lazy.map { String($0) })
     }
   }
 }

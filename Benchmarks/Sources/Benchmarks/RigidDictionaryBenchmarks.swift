@@ -67,7 +67,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidDictionary<Int, Int> insertValue(_:forKey:)",
       input: [Int].self
     ) { input in
@@ -76,7 +76,7 @@ extension Benchmark {
         precondition(d.insertValue(2 * i, forKey: i) == nil)
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -177,7 +177,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidDictionary<Int, Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -191,7 +191,29 @@ extension Benchmark {
         }
       }
       precondition(d.count == input.count - input.count / 2)
-      blackHole(d)
+      return d
+    }
+
+    self.addDestruction(
+      title: "RigidDictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = RigidDictionary<Int, Int>(capacity: input.count)
+      for i in input {
+        d.insertValue(2 * i, forKey: i)
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "RigidDictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = RigidDictionary<Int, String>(capacity: input.count)
+      for i in input {
+        d.insertValue(String(2 * i), forKey: i)
+      }
+      return d
     }
 #endif
   }

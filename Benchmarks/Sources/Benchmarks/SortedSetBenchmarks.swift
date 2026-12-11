@@ -16,18 +16,18 @@ import SortedCollections
 
 extension Benchmark {
   public mutating func addSortedSetBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "SortedSet<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(SortedSet(0 ..< size))
+      return SortedSet(0 ..< size)
     }
     
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "SortedSet<Int> init(sortedElements:) from range",
       input: Int.self
     ) { size in
-      blackHole(SortedSet(sortedElements: 0 ..< size))
+      return SortedSet(sortedElements: 0 ..< size)
     }
     self.add(
       title: "SortedSet<Int> sequential iteration",
@@ -78,7 +78,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "SortedSet<Int> insertions",
       input: [Int].self
     ) { input in
@@ -87,7 +87,7 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -205,5 +205,18 @@ extension Benchmark {
       }
     }
 
+    self.addDestruction(
+      title: "SortedSet<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return SortedSet(input.lazy.map { $0 })
+    }
+
+    self.addDestruction(
+      title: "SortedSet<String> deinit",
+      input: [Int].self
+    ) { input in
+      return SortedSet(input.lazy.map { String($0) })
+    }
   }
 }

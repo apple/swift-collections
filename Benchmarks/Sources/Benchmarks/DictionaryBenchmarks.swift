@@ -160,7 +160,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, unique",
       input: [Int].self
     ) { input in
@@ -169,10 +169,10 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, shared",
       input: [Int].self
     ) { input in
@@ -183,10 +183,10 @@ extension Benchmark {
         blackHole((copy, d))
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, reserving capacity",
       input: [Int].self
     ) { input in
@@ -196,7 +196,7 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -459,7 +459,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -473,7 +473,29 @@ extension Benchmark {
         }
       }
       precondition(d.count == input.count - input.count / 2)
-      blackHole(d)
+      return d
+    }
+
+    self.addDestruction(
+      title: "Dictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = [Int: Int](minimumCapacity: input.count)
+      for i in input {
+        d[i] = 2 * i
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "Dictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = [Int: String](minimumCapacity: input.count)
+      for i in input {
+        d[i] = String(2 * i)
+      }
+      return d
     }
     
   }

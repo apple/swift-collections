@@ -16,25 +16,25 @@ import SortedCollections
 
 extension Benchmark {
   public mutating func addSortedDictionaryBenchmarks() {
-    self.add(
+    self.addExcludingDestruction(
       title: "SortedDictionary<Int, Int> init(keysWithValues:)",
       input: [Int].self
     ) { input in
       let keysAndValues = input.map { (key: $0, value: 2 * $0) }
 
-      return { timer in
-        blackHole(SortedDictionary(keysWithValues: keysAndValues))
+      return {
+        SortedDictionary(keysWithValues: keysAndValues)
       }
     }
     
-    self.add(
+    self.addExcludingDestruction(
       title: "SortedDictionary<Int, Int> init(sortedKeysWithValues:)",
       input: Int.self
     ) { input in
       let keysAndValues = (0..<input).lazy.map { (key: $0, value: 2 * $0) }
 
-      return { timer in
-        blackHole(SortedDictionary(sortedKeysWithValues: keysAndValues))
+      return {
+        SortedDictionary(sortedKeysWithValues: keysAndValues)
       }
     }
     
@@ -45,10 +45,13 @@ extension Benchmark {
       return { timer in
         var keysAndValues = input.map { (key: $0, value: 2 * $0) }
 
+        var result: SortedDictionary<Int, Int>? = nil
         timer.measure {
           keysAndValues.sort(by: { $0.key < $1.key })
-          blackHole(SortedDictionary(sortedKeysWithValues: keysAndValues))
+          result = SortedDictionary(sortedKeysWithValues: keysAndValues)
         }
+        // Destroy the result outside the measured section.
+        blackHole(result)
       }
     }
 
@@ -300,6 +303,20 @@ extension Benchmark {
         precondition(d.count == 0)
         blackHole(d)
       }
+    }
+
+    self.addDestruction(
+      title: "SortedDictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      return SortedDictionary(keysWithValues: input.lazy.map { (key: $0, value: 2 * $0) })
+    }
+
+    self.addDestruction(
+      title: "SortedDictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      return SortedDictionary(keysWithValues: input.lazy.map { (key: $0, value: String(2 * $0)) })
     }
   }
 }

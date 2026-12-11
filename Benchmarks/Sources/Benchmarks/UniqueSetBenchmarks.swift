@@ -65,7 +65,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueSet<Int> insert",
       input: [Int].self
     ) { input in
@@ -74,10 +74,10 @@ extension Benchmark {
         precondition(set.insert(i) == nil)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueSet<Int> insert, reserving capacity",
       input: [Int].self
     ) { input in
@@ -86,7 +86,7 @@ extension Benchmark {
         precondition(set.insert(i) == nil)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -169,7 +169,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "UniqueSet<Int> insert with interspersed removals",
       input: [Int].self
     ) { input in
@@ -183,7 +183,29 @@ extension Benchmark {
         }
       }
       precondition(set.count == input.count - input.count / 2)
-      blackHole(set)
+      return set
+    }
+
+    self.addDestruction(
+      title: "UniqueSet<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var set = UniqueSet<Int>(minimumCapacity: input.count)
+      for item in input.lazy.map({ $0 }) {
+        set.insert(item)
+      }
+      return set
+    }
+
+    self.addDestruction(
+      title: "UniqueSet<String> deinit",
+      input: [Int].self
+    ) { input in
+      var set = UniqueSet<String>(minimumCapacity: input.count)
+      for item in input.lazy.map({ String($0) }) {
+        set.insert(item)
+      }
+      return set
     }
 #endif
   }

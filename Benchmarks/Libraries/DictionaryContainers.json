@@ -167,6 +167,24 @@
             "RigidDictionary<Int, Int> insert with interspersed removals",
             "UniqueDictionary<Int, Int> insert with interspersed removals",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "Dictionary<Int, Int> deinit",
+            "RigidDictionary<Int, Int> deinit",
+            "UniqueDictionary<Int, Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "Dictionary<Int, String> deinit",
+            "RigidDictionary<Int, String> deinit",
+            "UniqueDictionary<Int, String> deinit",
+          ]
         }
       ]
     }

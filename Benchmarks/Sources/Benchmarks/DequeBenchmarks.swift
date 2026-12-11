@@ -26,19 +26,19 @@ extension Deque {
 
 extension Benchmark {
   public mutating func addDequeBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(Deque(0 ..< size))
+      return Deque(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(Deque(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        Deque(buffer)
       }
     }
 
@@ -318,7 +318,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> append from range",
       input: Int.self
     ) { count in
@@ -327,10 +327,10 @@ extension Benchmark {
         deque.append(i)
       }
       precondition(deque.count == count)
-      blackHole(deque)
+      return deque
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> append",
       input: [Int].self
     ) { input in
@@ -338,10 +338,10 @@ extension Benchmark {
       for i in input {
         deque.append(i)
       }
-      blackHole(deque)
+      return deque
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> append, reserving capacity",
       input: [Int].self
     ) { input in
@@ -350,10 +350,10 @@ extension Benchmark {
       for i in input {
         deque.append(i)
       }
-      blackHole(deque)
+      return deque
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> prepend",
       input: [Int].self
     ) { input in
@@ -361,10 +361,10 @@ extension Benchmark {
       for i in input {
         deque.prepend(i)
       }
-      blackHole(deque)
+      return deque
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> prepend, reserving capacity",
       input: [Int].self
     ) { input in
@@ -373,14 +373,14 @@ extension Benchmark {
       for i in input {
         deque.prepend(i)
       }
-      blackHole(deque)
+      return deque
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Deque<Int> kalimba",
       input: [Int].self
     ) { input in
-      blackHole(input.kalimbaOrdered2())
+      return input.kalimbaOrdered2()
     }
 
     self.add(
@@ -537,6 +537,20 @@ extension Benchmark {
           precondition(left == right)
         }
       }
+    }
+
+    self.addDestruction(
+      title: "Deque<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return Deque(input.lazy.map { $0 })
+    }
+
+    self.addDestruction(
+      title: "Deque<String> deinit",
+      input: [Int].self
+    ) { input in
+      return Deque(input.lazy.map { String($0) })
     }
   }
 }

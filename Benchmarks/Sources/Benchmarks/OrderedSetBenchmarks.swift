@@ -16,27 +16,27 @@ import OrderedCollections
 
 extension Benchmark {
   public mutating func addOrderedSetBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(OrderedSet(0 ..< size))
+      return OrderedSet(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(OrderedSet(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        OrderedSet(buffer)
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> init(uncheckedUniqueElements:) from range",
       input: Int.self
     ) { size in
-      blackHole(OrderedSet(0 ..< size))
+      return OrderedSet(0 ..< size)
     }
 
     self.add(
@@ -144,7 +144,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> append",
       input: [Int].self
     ) { input in
@@ -153,10 +153,10 @@ extension Benchmark {
         set.append(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> append, reserving capacity",
       input: [Int].self
     ) { input in
@@ -166,10 +166,10 @@ extension Benchmark {
         set.append(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> prepend",
       input: [Int].self
     ) { input in
@@ -177,10 +177,10 @@ extension Benchmark {
       for i in input {
         _ = set.insert(i, at: 0)
       }
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "OrderedSet<Int> prepend, reserving capacity",
       input: [Int].self
     ) { input in
@@ -189,7 +189,7 @@ extension Benchmark {
       for i in input {
         _ = set.insert(i, at: 0)
       }
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -843,5 +843,18 @@ extension Benchmark {
       }
     }
 
+    self.addDestruction(
+      title: "OrderedSet<Int> deinit",
+      input: [Int].self
+    ) { input in
+      return OrderedSet(input.lazy.map { $0 })
+    }
+
+    self.addDestruction(
+      title: "OrderedSet<String> deinit",
+      input: [Int].self
+    ) { input in
+      return OrderedSet(input.lazy.map { String($0) })
+    }
   }
 }

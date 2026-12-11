@@ -14,52 +14,68 @@
 import CollectionsBenchmark
 import DequeModule
 
-/// Do nothing and immediately return.
-///
-/// Some compiler optimizations can eliminate operations whose results don't
-/// get used, and this could potentially interfere with the accuracy of a
-/// benchmark. To defeat these optimizations, pass such unused results to
-/// this function so that the compiler considers them used.
 @inline(never)
-@_optimize(none)
-fileprivate func blackHole(_ value: borrowing RigidDeque<Int>) {}
-
-@inline(never)
-fileprivate func appendReserveCapacity(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func appendReserveCapacity(_ input: UnsafeBufferPointer<Int>) -> RigidDeque<Int> {
   var deque = RigidDeque<Int>(capacity: input.count)
   for i in input {
     deque.append(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 @inline(never)
-fileprivate func prependReserveCapacity(_ input: UnsafeBufferPointer<Int>) {
+fileprivate func prependReserveCapacity(_ input: UnsafeBufferPointer<Int>) -> RigidDeque<Int> {
   var deque = RigidDeque<Int>(capacity: input.count)
   for i in input {
     deque.prepend(i)
   }
-  blackHole(deque)
+  return deque
 }
 
 extension Benchmark {
   public mutating func addRigidDequeBenchmarks() {
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidDeque<Int> append, reserving capacity",
       input: [Int].self
     ) { input in
+      var result: RigidDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        appendReserveCapacity($0)
+        result = appendReserveCapacity($0)
       }
+      return result.take()!
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "RigidDeque<Int> prepend, reserving capacity",
       input: [Int].self
     ) { input in
+      var result: RigidDeque<Int>? = nil
       input.withUnsafeBufferPointer {
-        prependReserveCapacity($0)
+        result = prependReserveCapacity($0)
       }
+      return result.take()!
+    }
+
+    self.addDestruction(
+      title: "RigidDeque<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = RigidDeque<Int>(capacity: input.count)
+      for i in input {
+        d.append(i)
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "RigidDeque<String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = RigidDeque<String>(capacity: input.count)
+      for i in input {
+        d.append(String(i))
+      }
+      return d
     }
   }
 }
