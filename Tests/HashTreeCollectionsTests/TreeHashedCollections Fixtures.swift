@@ -302,6 +302,19 @@ let fixtures: [Fixture] = {
     "22",
     "25",
   ])
+  do {
+    let prefix = String(
+      repeating: "0", count: TreeDictionary<Int, Int>._maxDepth - 1)
+    add("bottom-split", [
+      prefix + "0",
+      prefix + "1",
+    ])
+    add("bottom-collision", [
+      prefix + "0",
+      prefix + "1*2",
+      "1",
+    ])
+  }
   return fixtures
 }()
 
@@ -316,7 +329,7 @@ struct Fixture {
     let maxDepth = TreeDictionary<Int, Int>._maxDepth
 
     func normalized(_ path: String) -> String {
-      precondition(path.unicodeScalars.count < maxDepth)
+      precondition(path.unicodeScalars.count <= maxDepth)
       let c = Swift.max(0, maxDepth - path.unicodeScalars.count)
       return path.uppercased() + String(repeating: "0", count: c)
     }
