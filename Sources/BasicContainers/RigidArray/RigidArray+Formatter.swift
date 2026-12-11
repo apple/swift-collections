@@ -13,7 +13,7 @@
 
 // Generated with: ./Utils/Debugger/generate_formatters.sh
 
-#if compiler(>=6.3) && !objectFormat(Wasm)
+#if compiler(>=6.3) && !objectFormat(Wasm) && !hasFeature(Embedded)
 #if objectFormat(MachO)
 @section("__DATA_CONST,__lldbformatters")
 #else
