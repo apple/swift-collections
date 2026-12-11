@@ -185,6 +185,24 @@
             "RigidDictionary<Int, String> deinit",
             "UniqueDictionary<Int, String> deinit",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "iteration-indices",
+          "tasks": [
+            "Dictionary<Int, Int> sequential iteration, indices",
+            "RigidDictionary<Int, Int> sequential iteration, indices",
+            "UniqueDictionary<Int, Int> sequential iteration, indices",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "keys-iteration",
+          "tasks": [
+            "Dictionary<Int, Int>.Keys sequential iteration",
+            "RigidDictionary<Int, Int>.Keys sequential iteration",
+            "UniqueDictionary<Int, Int>.Keys sequential iteration",
+          ]
         }
       ]
     }

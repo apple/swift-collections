@@ -195,6 +195,46 @@ extension Benchmark {
       }
       return set
     }
+
+    self.add(
+      title: "RigidSet<Int> sequential iteration",
+      input: Int.self
+    ) { size in
+      var builder = RigidSet<Int>(capacity: size)
+      for i in 0 ..< size {
+        builder.insert(i)
+      }
+      let set = builder
+      return { timer in
+        var it = set.makeBorrowingIterator()
+        while true {
+          let span = it.nextSpan()
+          if span.isEmpty { break }
+          for i in span.indices {
+            blackHole(span[i])
+          }
+        }
+      }
+    }
+
+    self.add(
+      title: "RigidSet<Int> sequential iteration, indices",
+      input: Int.self
+    ) { size in
+      var builder = RigidSet<Int>(capacity: size)
+      for i in 0 ..< size {
+        builder.insert(i)
+      }
+      let set = builder
+      return { timer in
+        var i = set.startIndex
+        let end = set.endIndex
+        while i != end {
+          blackHole(set[i])
+          i = set.index(after: i)
+        }
+      }
+    }
 #endif
   }
 }

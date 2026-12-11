@@ -215,6 +215,48 @@ extension Benchmark {
       }
       return d
     }
+
+    self.add(
+      title: "RigidDictionary<Int, Int> sequential iteration, indices",
+      input: Int.self
+    ) { size in
+      var builder = RigidDictionary<Int, Int>(capacity: size)
+      for i in 0 ..< size {
+        builder.insertValue(2 * i, forKey: i)
+      }
+      let d = builder
+      return { timer in
+        var i = d.startIndex
+        let end = d.endIndex
+        while i != end {
+          blackHole(d[i].value)
+          i = d.index(after: i)
+        }
+      }
+    }
+
+    self.add(
+      title: "RigidDictionary<Int, Int>.Keys sequential iteration",
+      input: Int.self
+    ) { size in
+      var builder = RigidDictionary<Int, Int>(capacity: size)
+      for i in 0 ..< size {
+        builder.insertValue(2 * i, forKey: i)
+      }
+      let d = builder
+      return { timer in
+        d.withKeys { keys in
+          var it = keys.makeBorrowingIterator()
+          while true {
+            let span = it.nextSpan()
+            if span.isEmpty { break }
+            for i in span.indices {
+              blackHole(span[i])
+            }
+          }
+        }
+      }
+    }
 #endif
   }
 }
