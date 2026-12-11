@@ -155,6 +155,44 @@ extension Benchmark {
         blackHole(d)
       }
     }
+
+    self.add(
+      title: "RigidDictionary<Int, Int> sliding window (remove oldest, insert new)",
+      input: [Int].self
+    ) { input in
+      return { timer in
+        let c = input.count
+        var d = RigidDictionary<Int, Int>(capacity: input.count)
+        for i in input {
+          d.insertValue(2 * i, forKey: i)
+        }
+        timer.measure {
+          for i in input {
+            precondition(d.removeValue(forKey: i) != nil)
+            d.insertValue(2 * i, forKey: c + i)
+          }
+        }
+        precondition(d.count == c)
+        blackHole(d)
+      }
+    }
+
+    self.addSimple(
+      title: "RigidDictionary<Int, Int> insert with interspersed removals",
+      input: [Int].self
+    ) { input in
+      var d = RigidDictionary<Int, Int>(capacity: input.count)
+      var oldest = 0
+      for (j, i) in input.enumerated() {
+        d.insertValue(2 * i, forKey: i)
+        if j & 1 == 1 {
+          precondition(d.removeValue(forKey: input[oldest]) != nil)
+          oldest += 1
+        }
+      }
+      precondition(d.count == input.count - input.count / 2)
+      blackHole(d)
+    }
 #endif
   }
 }

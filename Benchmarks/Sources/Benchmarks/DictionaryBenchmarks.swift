@@ -437,6 +437,44 @@ extension Benchmark {
         }
       }
     }
+
+    self.add(
+      title: "Dictionary<Int, Int> sliding window (remove oldest, insert new)",
+      input: [Int].self
+    ) { input in
+      return { timer in
+        let c = input.count
+        var d = [Int: Int]()
+        for i in input {
+          d[i] = 2 * i
+        }
+        timer.measure {
+          for i in input {
+            precondition(d.removeValue(forKey: i) != nil)
+            d[c + i] = 2 * i
+          }
+        }
+        precondition(d.count == c)
+        blackHole(d)
+      }
+    }
+
+    self.addSimple(
+      title: "Dictionary<Int, Int> insert with interspersed removals",
+      input: [Int].self
+    ) { input in
+      var d = [Int: Int]()
+      var oldest = 0
+      for (j, i) in input.enumerated() {
+        d[i] = 2 * i
+        if j & 1 == 1 {
+          precondition(d.removeValue(forKey: input[oldest]) != nil)
+          oldest += 1
+        }
+      }
+      precondition(d.count == input.count - input.count / 2)
+      blackHole(d)
+    }
     
   }
 }

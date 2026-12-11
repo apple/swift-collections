@@ -149,6 +149,24 @@
             "RigidDictionary<Int, Int> random removals (missing keys)",
             "UniqueDictionary<Int, Int> random removals (missing keys)",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "sliding-window",
+          "tasks": [
+            "Dictionary<Int, Int> sliding window (remove oldest, insert new)",
+            "RigidDictionary<Int, Int> sliding window (remove oldest, insert new)",
+            "UniqueDictionary<Int, Int> sliding window (remove oldest, insert new)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert-with-removals",
+          "tasks": [
+            "Dictionary<Int, Int> insert with interspersed removals",
+            "RigidDictionary<Int, Int> insert with interspersed removals",
+            "UniqueDictionary<Int, Int> insert with interspersed removals",
+          ]
         }
       ]
     }

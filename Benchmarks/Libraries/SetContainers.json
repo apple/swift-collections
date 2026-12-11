@@ -138,6 +138,24 @@
             "RigidSet<Int> update(with:), insert",
             "UniqueSet<Int> update(with:), insert",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "sliding-window",
+          "tasks": [
+            "Set<Int> sliding window (remove oldest, insert new)",
+            "RigidSet<Int> sliding window (remove oldest, insert new)",
+            "UniqueSet<Int> sliding window (remove oldest, insert new)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert-with-removals",
+          "tasks": [
+            "Set<Int> insert with interspersed removals",
+            "RigidSet<Int> insert with interspersed removals",
+            "UniqueSet<Int> insert with interspersed removals",
+          ]
         }
       ]
     }

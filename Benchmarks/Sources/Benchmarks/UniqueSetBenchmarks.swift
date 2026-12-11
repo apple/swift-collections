@@ -147,6 +147,44 @@ extension Benchmark {
         blackHole(set)
       }
     }
+
+    self.add(
+      title: "UniqueSet<Int> sliding window (remove oldest, insert new)",
+      input: [Int].self
+    ) { input in
+      return { timer in
+        let c = input.count
+        var set = UniqueSet<Int>()
+        for i in input {
+          set.insert(i)
+        }
+        timer.measure {
+          for i in input {
+            precondition(set.remove(i) != nil)
+            set.insert(c + i)
+          }
+        }
+        precondition(set.count == c)
+        blackHole(set)
+      }
+    }
+
+    self.addSimple(
+      title: "UniqueSet<Int> insert with interspersed removals",
+      input: [Int].self
+    ) { input in
+      var set = UniqueSet<Int>()
+      var oldest = 0
+      for (j, i) in input.enumerated() {
+        set.insert(i)
+        if j & 1 == 1 {
+          precondition(set.remove(input[oldest]) != nil)
+          oldest += 1
+        }
+      }
+      precondition(set.count == input.count - input.count / 2)
+      blackHole(set)
+    }
 #endif
   }
 }
