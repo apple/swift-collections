@@ -16,49 +16,50 @@ import InternalCollectionsUtilities
 #endif
 
 extension _HTable {
-  package func maxOccupiedRun() -> Int {
-    if isSmall { return self.count }
-    var maxOccupiedRun = 0
-    var it = self.makeBucketIterator()
-    var first = true
-    var wrap = 0
-    while let next = it.nextOccupiedRegion() {
-      if first, next.lowerBound.offset == 0 {
-        wrap = next._offsets.count
-      }
-      first = false
-      var c = next._offsets.count
-      if next.upperBound == self.endBucket {
-        c += wrap
-      }
-      maxOccupiedRun = max(maxOccupiedRun, c)
-    }
-    return maxOccupiedRun
-  }
-
+  /// A visual representation of the state of each bucket: `▓` for occupied,
+  /// `▒` for deleted (a tombstone), and `░` for empty buckets.
   package var _bitmapDescription: String {
     let multiline = self.endBucket.offset > Word.capacity
     var str = ""
     if !self.isSmall {
       let lastWord = self.endBucket.bit > 0 ? self.endBucket.word : self.endBucket.word - 1
-      var it = self.makeBucketIterator()
-      while !it.isAtEnd {
-        if it.currentBucket.isOnWordBoundary {
+      let bitmap = self.bitmap
+      var bucket = self.startBucket
+      while bucket < self.endBucket {
+        if bucket.isOnWordBoundary {
           if multiline {
             str += "\n  "
-            str += it.currentBucket.word == lastWord ? "└╴" : "├╴"
-            str += "[" + String(it.currentBucket.offset)._lpad(8, with: "0") + "] "
+            str += bucket.word == lastWord ? "└╴" : "├╴"
+            str += "[" + String(bucket.offset)._lpad(8, with: "0") + "] "
           } else {
             str += " "
           }
-        } else if it.currentBucket.bit % 8 == 0 {
+        } else if bucket.bit % 8 == 0 {
           str += "∙"
         }
-        str.append(it.isOccupied ? "■" : "□")
-        it.advanceToNextBit()
+        switch bitmap.controlByte(at: bucket) {
+        case Self.emptyControlByte: str += "░"
+        case Self.deletedControlByte: str += "▒"
+        default: str += "▓"
+        }
+        bucket._offset += 1
       }
     }
     return str
+  }
+
+  /// The fraction of groups (starting at any bucket) that have no empty
+  /// buckets. Lookups that reach such a group need to continue probing.
+  package func fullGroupRatio() -> Double {
+    guard !isSmall else { return 0 }
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    var fullCount = 0
+    for i in 0 ..< self.storageCapacity {
+      if unsafe Group(bytes + i).empties == 0 {
+        fullCount += 1
+      }
+    }
+    return Double(fullCount) / Double(self.storageCapacity)
   }
 
   package func describe(
@@ -70,8 +71,16 @@ extension _HTable {
     s += "\(multiline ? "" : bitmapDesc) "
     s += "\(count)/\(capacity)/\(bucketCount), "
     s += "maxProbeLength: \(_maxProbeLength), "
-    s += "tombstones: \(_tombstoneCount), "
-    s += "maxOccupiedRun: \(maxOccupiedRun())"
+    s += "tombstones: \(_tombstoneCount)"
+    if !isSmall {
+      // The number of insertions into empty buckets that can happen before
+      // the next rehash (or resize).
+      s += ", free: \(_maxUsedBucketCount - count - _tombstoneCount)"
+    }
+    if bitmap, !isSmall {
+      let percentage = (fullGroupRatio() * 1000).rounded() / 10
+      s += ", full groups: \(percentage)%"
+    }
 
     if !self.isSmall, multiline {
       s += bitmapDesc
