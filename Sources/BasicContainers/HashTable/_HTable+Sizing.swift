@@ -112,9 +112,12 @@ extension _HTable {
   @_effects(readnone)
   @safe
   package static func maximumCapacity(forScale scale: UInt8) -> Int {
+    precondition(scale <= maximumScale)
     let scale = Swift.max(scale, minimumScale &- 1)
     let bucketCount: UInt = 1 &<< scale
-    return Int(bucketCount * _maxLFNum / _maxLFDenom)
+    // `bucketCount * _maxLFNum / _maxLFDenom`, calculated without overflowing.
+    let (q, r) = bucketCount.quotientAndRemainder(dividingBy: _maxLFDenom)
+    return Int(q * _maxLFNum + r * _maxLFNum / _maxLFDenom)
   }
 
 
@@ -124,11 +127,16 @@ extension _HTable {
   @safe
   package static func minimumScale(forCapacity capacity: Int) -> UInt8 {
     guard capacity > maximumUnhashedCount else { return 0 }
-    let capacity = UInt(truncatingIfNeeded: Swift.max(capacity, 1))
+    precondition(
+      capacity <= maximumCapacity(forScale: maximumScale),
+      "Hash table capacity overflow")
+    let capacity = UInt(truncatingIfNeeded: capacity)
     // Calculate the minimum number of entries we need to allocate to satisfy
-    // the maximum load factor.
+    // the maximum load factor, i.e., `(capacity / maxLoadFactor).rounded(.up)`.
+    // We divide first to avoid overflowing.
+    let (q, r) = capacity.quotientAndRemainder(dividingBy: _maxLFNum)
     let minimumEntries = Swift.max(
-      (capacity * _maxLFDenom + _maxLFNum - 1) / _maxLFNum, // (capacity / maxLoadFactor).rounded(.up)
+      q * _maxLFDenom + (r * _maxLFDenom + _maxLFNum - 1) / _maxLFNum,
       capacity + 1)
     // The actual number of entries we need to allocate is the lowest power of
     // two greater than or equal to the minimum entry count. Calculate its

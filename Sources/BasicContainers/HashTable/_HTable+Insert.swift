@@ -57,7 +57,10 @@ extension _HTable {
     guard _tombstoneCount > 0, !isSmall else { return false }
     let used = count &+ _tombstoneCount &+ newItemCount
     guard used > _maxUsedBucketCount else { return false }
-    return count &+ newItemCount > Int(bitPattern: bucketCount &* 25 / 32)
+    // `bucketCount * 25 / 32`, calculated without overflowing.
+    let b = bucketCount
+    let limit = (b &>> 5) &* 25 &+ ((b & 31) &* 25) &>> 5
+    return count &+ newItemCount > Int(bitPattern: limit)
   }
 
   /// Mark a free bucket as occupied by a new item with the specified hash
