@@ -72,7 +72,8 @@ public struct RigidDictionary<
   @_alwaysEmitIntoClient
   @unsafe
   internal func _deinitializeValues() {
-    guard !isEmpty else { return }
+    // Trivial values need no deinitialization; don't bother looking for them.
+    guard !_isPOD(Value.self), !isEmpty else { return }
     let values = unsafe _valueBuf
     var it = unsafe _keys._table.makeBucketIterator()
     while let range = it.nextOccupiedRegion() {

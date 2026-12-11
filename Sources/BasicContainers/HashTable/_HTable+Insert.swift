@@ -93,7 +93,7 @@ extension _HTable {
   /// value as occupied, and return it. Returns nil without changing anything
   /// if this would require using an empty bucket beyond
   /// `_maxUsedBucketCount`.
-  @usableFromInline
+  @inlinable
   internal mutating func _claimFreeBucket(
     forHashValue hashValue: Int
   ) -> Bucket? {

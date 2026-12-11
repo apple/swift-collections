@@ -70,6 +70,8 @@ public struct RigidSet<Element: Hashable & ~Copyable>: ~Copyable {
   @unsafe
   internal func _deinitializeMembers() {
     // FIXME: This should be declared mutating and update stored properties.
+    // Trivial members need no deinitialization; don't bother looking for them.
+    guard !_isPOD(Element.self) else { return }
     let storage = unsafe _memberBuf
     var it = unsafe _table.makeBucketIterator()
     while let range = it.nextOccupiedRegion() {

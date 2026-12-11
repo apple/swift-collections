@@ -40,7 +40,7 @@ extension _HTable {
     source.clear()
   }
 
-  @usableFromInline
+  @inlinable
   package mutating func migrateItems_Large(
     from source: inout _HTable,
     selector: (Bucket) -> Int,
@@ -52,17 +52,32 @@ extension _HTable {
     guard !source.isEmpty else { return }
 
     // Move & rehash items one by one.
-    var it = source.makeBucketIterator()
-    while let next = it.nextOccupiedRegion() {
-      var src = next.lowerBound
-      while src < next.upperBound {
+    if source.isSmall {
+      // Small tables keep their items in a contiguous prefix of buckets.
+      for i in 0 ..< source.count {
+        let dst = self._claimFreeBucket(
+          forHashValue: selector(Bucket(offset: i)))!
+        finalizer(dst)
+      }
+      source.clear()
+      return
+    }
+    // In large tables, find items by scanning control bytes eight at a time.
+    let bytes = unsafe source._controlBytes.unsafelyUnwrapped
+    let n = Int(bitPattern: source.bucketCount)
+    var k = 0
+    while k < n {
+      var occupied = unsafe Group(bytes + k).bits & Group._highs
+      while occupied != 0 {
+        let src = Bucket(offset: k &+ occupied.trailingZeroBitCount &>> 3)
         let hashValue = selector(src)
         // The target table has no tombstones, and it has enough capacity,
         // so this never needs to rehash.
         let dst = self._claimFreeBucket(forHashValue: hashValue)!
         finalizer(dst)
-        src._offset &+= 1
+        occupied &= occupied &- 1
       }
+      k &+= 8
     }
     source.clear()
   }
