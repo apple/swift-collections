@@ -42,6 +42,7 @@ target_sources(${module_name} PRIVATE
   "LifetimeOverride.swift"
   "MutableRef.swift"
   "MutableSpan+Extras.swift"
+  "Optional+Spans.swift"
   "OutputSpan+Extras.swift"
   "RandomAccessCollection+Offsets.swift"
   "Range+Extras.swift"
