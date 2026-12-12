@@ -23,7 +23,7 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
     _storage.containsKey(key)
   }
 
-  /// Checks if the given key is present in the `RigidDictionary`, and returns
+  /// Checks if the given key is present in the `UniqueDictionary`, and returns
   /// a reference to the value associated with it.
   ///
   /// - Parameter key: The key to find in the dictionary.
@@ -38,7 +38,7 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
     _storage.value(forKey: key)
   }
 
-  /// Checks if the given key is present in the `RigidDictionary`, and returns
+  /// Checks if the given key is present in the `UniqueDictionary`, and returns
   /// a mutable reference to the value associated with it.
   ///
   /// - Parameter key: The key to find in the dictionary.

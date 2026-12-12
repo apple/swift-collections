@@ -34,9 +34,7 @@ public protocol Drain<Element>: CountedProducer, ~Copyable, ~Escapable
 where Element: ~Copyable, Failure == Never
 {
   /// Returns the next span of consumable items in the sequence underlying this
-  /// drain, of at most the specified maximum count. A `maxCount` of nil
-  /// indicates no limit, meaning that the client is able to process an
-  /// arbitrarily large number of elements.
+  /// drain, of at most the specified maximum count.
   ///
   /// Repeatedly calling this method returns, in order, all the elements of the
   /// underlying consumable sequence. As soon as the sequence has run out of
@@ -56,10 +54,8 @@ where Element: ~Copyable, Failure == Never
   /// construct through some type-specific operations.
   ///
   /// - Parameter maxCount: The maximum number of items that the client
-  ///       is prepared to consume, or nil if the client is able to process an
-  ///       arbitrary number of elements. If this is non-nil, then it must be a
-  ///       positive integer.
-  /// - Returns: An input span of at most the specified maximum count (if any),
+  ///       is prepared to consume. This must be a positive integer.
+  /// - Returns: An input span of at most the specified maximum count,
   ///       containing the next elements of the underlying consumable sequence.
   ///       This method returns an empty span to indicate that it has reached
   ///       the end of the sequence.
@@ -101,7 +97,7 @@ extension Drain where Self: ~Copyable & ~Escapable, Element: ~Copyable  {
   ///
   /// While the returned input spans exist, they continue to mutate the drain,
   /// extending the exclusive access initiated by the call to
-  /// `drain(maxCount:)`. To call this (or any other) method again, the
+  /// `drainNext()`. To call this (or any other) method again, the
   /// returned input span needs to be consumed or otherwise destroyed.
   ///
   /// Once this method returns, the contents of the resulting input span are
@@ -127,47 +123,22 @@ extension Drain where Self: ~Copyable & ~Escapable, Element: ~Copyable  {
   ///
   /// Repeatedly calling this method produces, in order, all the elements of the
   /// underlying generative sequence. As soon as the sequence has run out of
-  /// elements, all subsequent calls return false without appending any new
-  /// items to their target. This method is not guaranteed to fully populate the
-  /// given output span, but it always appends at least one item until the end
-  /// of the underlying generative sequence.
+  /// elements, all subsequent calls return zero without appending any new
+  /// items to their target. This method is guaranteed to fully populate the
+  /// given output span unless it reaches the end of the producer.
   ///
   /// The ownership of all generated elements is transferred to the caller of
   /// this method -- it can arbitrarily store, mutate, consume or discard them
   /// as needed, even across invocations of this method, or after the producer
   /// is destroyed.
   ///
-  /// The returned Boolean value can be used to easily determine if the
-  /// method was able to make progress towards filling `target` without hitting
-  /// the end of the underlying sequence.
-  ///
-  /// ### Error handling
-  ///
-  /// This method throws an error to indicate a failure while trying to generate
-  /// the upcoming next item in the sequence. Failure may happen midway through
-  /// populating `target`, in which case the output span will still gain
-  /// new items despite the error. (Those items are successfully
-  /// generated, and do not necessarily need to be discarded.)
-  ///
-  /// This protocol does not specify the meaning of a failure, or the
-  /// precise state of the iterator after an error is thrown; however, the
-  /// error must not trigger runtime traps in subsequent attempts at iteration.
-  /// (After a failure, conforming types may choose to produce new items, or
-  /// signal the end of the iteration, or throw another error, which may or may
-  /// not match the first.)
-  ///
-  /// Absent of more specific information, generic code should stop
-  /// iterating, discard the producer and rethrow the error when it encounters
-  /// a failure. Generic code is encouraged to preserve the items that got
-  /// successfully produced before the throw (including ones appended by
-  /// the call that ultimately ended in failure); however, whether this is
-  /// possible (or desirable) ultimately depends on the specific problem that
-  /// the algorithm is solving.
+  /// The method returns the number of items it successfully appended to the
+  /// span, making it easy to determine/measure forward progress.
   ///
   /// - Parameter target: An output span ready to take newly generated items.
-  /// - Returns: A boolean value indicating whether the operation was able to
-  ///    append at least one item to the supplied output span without hitting
-  ///    the end of the underlying sequence.
+  ///     On return, `target.isFull` is true unless the producer has reached its
+  ///     end.
+  /// - Returns: The number of elements that the operation appended to `target`.
   @inlinable
   @_lifetime(target: copy target)
   public mutating func generate(
@@ -185,33 +156,22 @@ extension Drain where Self: ~Copyable & ~Escapable, Element: ~Copyable  {
 
   /// Skip the given number items in the underlying generative sequence,
   /// decreasing it by the number of items successfully skipped before hitting
-  /// the end of the sequence or an error.
+  /// the end of the sequence.
   ///
   /// This is equivalent to generating the same number of items then immediately
   /// discarding them, except it may avoid the overhead of actually
   /// materializing the elements.
   ///
   /// As soon as the producer has run out of items, all subsequent calls to
-  /// this method stop decrementing `n` and return false.
+  /// this method stop decrementing `n`.
   ///
   /// The default implementation of this method repeatedly calls
-  /// `generate(into:)` with a small temporary buffer, immediately discarding
-  /// all generated items. Conforming types are encouraged to replace this
-  /// default approach with a more efficient implementation whenever it is
-  /// possible to do so.
+  /// `drainNext(maxCount:)`, immediately discarding the items it returns.
+  /// Conforming types are encouraged to replace this default approach with a
+  /// more efficient implementation whenever it is possible to do so.
   ///
-  /// ### Error handling
-  ///
-  /// This method throws an error to indicate a failure while trying to skip
-  /// an upcoming item in the sequence. Failure may happen midway through
-  /// skipping a batch of items, in which case `n` will still be
-  /// decremented by the number of elements that were successfully skipped
-  /// before encountering the problem. This can be used to precisely track
-  /// the current position of the failed producer, allowing better diagnostics,
-  /// and allowing iteration to continue if the failure is resolvable.
-  ///
-  /// - Parameter n: The number of items to skip. This must be greater than
-  ///     zero. This method decrements this value by the number of items it
+  /// - Parameter n: The number of items to skip. This must not be negative.
+  ///     This method decrements this value by the number of items it
   ///     successfully skipped before returning.
   @inlinable
   @_lifetime(self: copy self)

@@ -917,7 +917,7 @@ extension OrderedDictionary {
   ///    appended at the end in the order they appear in `other`.
   ///
   /// - Complexity: Expected to be O(`count` + *n*) on average, where *n* is the
-  ///    number of elements in `keysAndValues`, if `Key` implements high-quality
+  ///    number of elements in `other`, if `Key` implements high-quality
   ///    hashing.
   @_disfavoredOverload // https://github.com/apple/swift-collections/issues/125
   @inlinable
@@ -963,7 +963,7 @@ extension OrderedDictionary {
   ///    appended at the end in the order they appear in `other`.
   ///
   /// - Complexity: Expected to be O(`count` + *n*) on average, where *n* is the
-  ///    number of elements in `keysAndValues`, if `Key` implements high-quality
+  ///    number of elements in `other`, if `Key` implements high-quality
   ///    hashing.
   @inlinable
   public __consuming func merging(
