@@ -1,0 +1,7 @@
+[flake8]
+# Match the shared Swift CI settings for license headers and line length.
+extend-ignore = E265,E266
+max-line-length = 88
+
+# Keep the vendored LLDB formatter identical to its upstream source.
+extend-exclude = Utils/Debugger/formatter_bytecode.py

@@ -88,8 +88,6 @@ jobs:
     uses: swiftlang/github-workflows/.github/workflows/soundness.yml@0.0.19
     with:
       license_header_check_project_name: "Swift.org"
-      # https://github.com/apple/swift-collections/issues/428
-      python_lint_check_enabled: false
       # https://github.com/apple/swift-collections/issues/429
       docs_check_enabled: false
       # https://github.com/apple/swift-collections/issues/431
