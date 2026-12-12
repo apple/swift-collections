@@ -15,6 +15,28 @@
             "RigidSet<Int> successful contains",
             "RigidSet<Int> unsuccessful contains",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "RigidSet<Int> insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "RigidSet<Int> remove",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update",
+          "tasks": [
+            "RigidSet<Int> update(with:), existing",
+            "RigidSet<Int> update(with:), insert",
+          ]
         }
       ]
     },
@@ -29,6 +51,29 @@
           "tasks": [
             "UniqueSet<Int> successful contains",
             "UniqueSet<Int> unsuccessful contains",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "UniqueSet<Int> insert",
+            "UniqueSet<Int> insert, reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "UniqueSet<Int> remove",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update",
+          "tasks": [
+            "UniqueSet<Int> update(with:), existing",
+            "UniqueSet<Int> update(with:), insert",
           ]
         }
       ]
@@ -54,6 +99,98 @@
             "Set<Int> unsuccessful contains",
             "RigidSet<Int> unsuccessful contains",
             "UniqueSet<Int> unsuccessful contains",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "Set<Int> insert",
+            "Set<Int> insert, reserving capacity",
+            "RigidSet<Int> insert",
+            "UniqueSet<Int> insert",
+            "UniqueSet<Int> insert, reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "Set<Int> remove",
+            "RigidSet<Int> remove",
+            "UniqueSet<Int> remove",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update-existing",
+          "tasks": [
+            "Set<Int> update(with:), existing",
+            "RigidSet<Int> update(with:), existing",
+            "UniqueSet<Int> update(with:), existing",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "update-insert",
+          "tasks": [
+            "Set<Int> update(with:), insert",
+            "RigidSet<Int> update(with:), insert",
+            "UniqueSet<Int> update(with:), insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "sliding-window",
+          "tasks": [
+            "Set<Int> sliding window (remove oldest, insert new)",
+            "RigidSet<Int> sliding window (remove oldest, insert new)",
+            "UniqueSet<Int> sliding window (remove oldest, insert new)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert-with-removals",
+          "tasks": [
+            "Set<Int> insert with interspersed removals",
+            "RigidSet<Int> insert with interspersed removals",
+            "UniqueSet<Int> insert with interspersed removals",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "Set<Int> deinit",
+            "RigidSet<Int> deinit",
+            "UniqueSet<Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "Set<String> deinit",
+            "RigidSet<String> deinit",
+            "UniqueSet<String> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "iteration",
+          "tasks": [
+            "Set<Int> sequential iteration",
+            "RigidSet<Int> sequential iteration",
+            "UniqueSet<Int> sequential iteration",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "iteration-indices",
+          "tasks": [
+            "Set<Int> sequential iteration, indices",
+            "RigidSet<Int> sequential iteration, indices",
+            "UniqueSet<Int> sequential iteration, indices",
           ]
         }
       ]

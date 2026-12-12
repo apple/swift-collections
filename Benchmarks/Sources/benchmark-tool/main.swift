@@ -44,20 +44,16 @@ benchmark.addHeapBenchmarks()
 benchmark.addBitSetBenchmarks()
 benchmark.addBitArrayBenchmarks()
 
-#if UnstableHashedContainers
 benchmark.addRigidSetBenchmarks()
 benchmark.addUniqueSetBenchmarks()
 benchmark.addRigidDictionaryBenchmarks()
 benchmark.addUniqueDictionaryBenchmarks()
-#endif
 
 benchmark.addTreeSetBenchmarks()
 benchmark.addTreeDictionaryBenchmarks()
 
-#if UnstableSortedCollections
 benchmark.addSortedSetBenchmarks()
 benchmark.addSortedDictionaryBenchmarks()
-#endif
 
 benchmark.addBigStringBenchmarks()
 #if os(macOS) || os(iOS) || os(watchOS) || os(tvOS)

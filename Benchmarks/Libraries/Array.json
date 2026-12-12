@@ -41,6 +41,14 @@
             "Array<Int> partitioning around middle",
             "Array<Int> sort"
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "Array<Int> deinit",
+            "Array<String> deinit",
+          ]
         }
       ]
     },

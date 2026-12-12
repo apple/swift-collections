@@ -45,6 +45,13 @@
             "BigString.utf16.distance(from:to:)",
             "BigString.utf8.distance(from:to:)"
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "BigString deinit",
+          ]
         }
       ]
     },

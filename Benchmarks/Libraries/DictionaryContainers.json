@@ -15,6 +15,29 @@
             "RigidDictionary<Int, Int> value(forKey:), successful lookups",
             "RigidDictionary<Int, Int> value(forKey:), unsuccessful lookups",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "RigidDictionary<Int, Int> insertValue(_:forKey:)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "updateValue",
+          "tasks": [
+            "RigidDictionary<Int, Int> updateValue(_:forKey:), existing",
+            "RigidDictionary<Int, Int> updateValue(_:forKey:), insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "RigidDictionary<Int, Int> random removals (existing keys)",
+            "RigidDictionary<Int, Int> random removals (missing keys)",
+          ]
         }
       ]
     },
@@ -29,6 +52,30 @@
           "tasks": [
             "UniqueDictionary<Int, Int> value(forKey:), successful lookups",
             "UniqueDictionary<Int, Int> value(forKey:), unsuccessful lookups",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "UniqueDictionary<Int, Int> insertValue(_:forKey:)",
+            "UniqueDictionary<Int, Int> insertValue(_:forKey:), reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "updateValue",
+          "tasks": [
+            "UniqueDictionary<Int, Int> updateValue(_:forKey:), existing",
+            "UniqueDictionary<Int, Int> updateValue(_:forKey:), insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove",
+          "tasks": [
+            "UniqueDictionary<Int, Int> random removals (existing keys)",
+            "UniqueDictionary<Int, Int> random removals (missing keys)",
           ]
         }
       ]
@@ -54,6 +101,107 @@
             "Dictionary<Int, Int> subscript, unsuccessful lookups",
             "RigidDictionary<Int, Int> value(forKey:), unsuccessful lookups",
             "UniqueDictionary<Int, Int> value(forKey:), unsuccessful lookups",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert",
+          "tasks": [
+            "Dictionary<Int, Int> subscript, insert, unique",
+            "Dictionary<Int, Int> subscript, insert, reserving capacity",
+            "RigidDictionary<Int, Int> insertValue(_:forKey:)",
+            "UniqueDictionary<Int, Int> insertValue(_:forKey:)",
+            "UniqueDictionary<Int, Int> insertValue(_:forKey:), reserving capacity",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "updateValue-existing",
+          "tasks": [
+            "Dictionary<Int, Int> updateValue(_:forKey:), existing",
+            "RigidDictionary<Int, Int> updateValue(_:forKey:), existing",
+            "UniqueDictionary<Int, Int> updateValue(_:forKey:), existing",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "updateValue-insert",
+          "tasks": [
+            "Dictionary<Int, Int> updateValue(_:forKey:), insert",
+            "RigidDictionary<Int, Int> updateValue(_:forKey:), insert",
+            "UniqueDictionary<Int, Int> updateValue(_:forKey:), insert",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove-existing",
+          "tasks": [
+            "Dictionary<Int, Int> random removals (existing keys)",
+            "RigidDictionary<Int, Int> random removals (existing keys)",
+            "UniqueDictionary<Int, Int> random removals (existing keys)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "remove-missing",
+          "tasks": [
+            "Dictionary<Int, Int> random removals (missing keys)",
+            "RigidDictionary<Int, Int> random removals (missing keys)",
+            "UniqueDictionary<Int, Int> random removals (missing keys)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "sliding-window",
+          "tasks": [
+            "Dictionary<Int, Int> sliding window (remove oldest, insert new)",
+            "RigidDictionary<Int, Int> sliding window (remove oldest, insert new)",
+            "UniqueDictionary<Int, Int> sliding window (remove oldest, insert new)",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "insert-with-removals",
+          "tasks": [
+            "Dictionary<Int, Int> insert with interspersed removals",
+            "RigidDictionary<Int, Int> insert with interspersed removals",
+            "UniqueDictionary<Int, Int> insert with interspersed removals",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "Dictionary<Int, Int> deinit",
+            "RigidDictionary<Int, Int> deinit",
+            "UniqueDictionary<Int, Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "Dictionary<Int, String> deinit",
+            "RigidDictionary<Int, String> deinit",
+            "UniqueDictionary<Int, String> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "iteration-indices",
+          "tasks": [
+            "Dictionary<Int, Int> sequential iteration, indices",
+            "RigidDictionary<Int, Int> sequential iteration, indices",
+            "UniqueDictionary<Int, Int> sequential iteration, indices",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "keys-iteration",
+          "tasks": [
+            "Dictionary<Int, Int>.Keys sequential iteration",
+            "RigidDictionary<Int, Int>.Keys sequential iteration",
+            "UniqueDictionary<Int, Int>.Keys sequential iteration",
           ]
         }
       ]

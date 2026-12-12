@@ -23,12 +23,20 @@ extension _HashTable {
   }
 
   /// The maximum hash table scale.
+  ///
+  /// Hash tables store `scale` bits for each of their `2^scale` buckets, and
+  /// we address these bits using `Int` offsets. So `scale * 2^scale` must
+  /// fit in an `Int`: this limits the scale to 56 on 64-bit platforms (we
+  /// could go up to 57), 26 on 32-bit platforms, and 11 on 16-bit ones.
+  /// (Every other size calculation stays within this bound, too.)
   @usableFromInline
   @inline(__always)
   package static var maximumScale: Int {
     @_effects(readnone)
     get {
-      Swift.min(Int.bitWidth, 56)
+      // The largest `s` such that `s << s <= Int.max`.
+      let s = Int.bitWidth &- 2 &- (Int.bitWidth &- 1)._binaryLogarithm()
+      return Swift.min(s, 56)
     }
   }
 
@@ -75,7 +83,9 @@ extension _HashTable {
   @_effects(readnone)
   package static func scale(forCapacity capacity: Int) -> Int {
     guard capacity > maximumUnhashedCount else { return 0 }
-    let capacity = Swift.max(capacity, 1)
+    precondition(
+      capacity <= maximumCapacity(forScale: maximumScale),
+      "Hash table capacity overflow")
     // Calculate the minimum number of entries we need to allocate to satisfy
     // the maximum load factor. `capacity + 1` below ensures that we always
     // leave at least one hole.
@@ -86,7 +96,7 @@ extension _HashTable {
     // two greater than or equal to the minimum entry count. Calculate its
     // exponent.
     let scale = (Swift.max(minimumEntries, 2) - 1)._binaryLogarithm() + 1
-    assert(scale >= minimumScale && scale < Int.bitWidth)
+    assert(scale >= minimumScale && scale <= maximumScale)
     // The scale is the exponent corresponding to the bucket count.
     assert(self.maximumCapacity(forScale: scale) >= capacity)
     return scale

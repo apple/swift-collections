@@ -26,14 +26,18 @@ extension _HTable {
   }
 
   /// Restore hash table invariants after a hole was created by `createHole`.
-  /// This works by swapping items as needed to move the hole forward until we
-  /// reach the end of the affected chain of occupied buckets.
+  ///
+  /// In large tables, this marks the bucket deleted (leaving a tombstone),
+  /// unless no probe sequence could possibly have passed through it, in which
+  /// case we can simply mark it empty. In small tables, this moves the last
+  /// item into the hole.
+  ///
+  /// - Returns: The bucket that became unoccupied.
   @usableFromInline
   @discardableResult
   @unsafe
   package mutating func resolveHole(
     at bucket: Bucket,
-    hashGenerator: (Bucket) -> Int,
     mover: (Bucket, Bucket) -> Void,
   ) -> Bucket {
     if isSmall {
@@ -41,64 +45,33 @@ extension _HTable {
     }
     assert(isOccupied(bucket))
 
-    // Our hash table does not have tombstones, so the holes that are left
-    // behind when an element is removed need to be immediately filled by the
-    // next item in the same chain that can now take that position. The process
-    // then repeats with the new hole thus created, until we reach the end of
-    // the chain. This is only possible because we're using linear probing;
-    // otherwise the same bucket would be part of a large number of diverging
-    // chains, and such compacting would require a full rehashing.
-
-    var hole = bucket
-
-    var candidate = bucket
-    wrapBucket(after: &candidate)
-
-    while isOccupied(candidate) {
-      let hashValue = hashGenerator(candidate)
-      let ideal = self.idealBucket(forHashValue: hashValue)
-
-      // Does this element belong in some bucket at or below `hole`?
-      // If so, move it to the hole. We need two separate tests depending on
-      // whether `[hole, candidate]` wraps around the end of the storage.
-      let c0 = ideal <= hole
-      let c1 = ideal > candidate
-      if hole < candidate ? (c0 || c1) : (c0 && c1) {
-        mover(candidate, hole)
-        hole = candidate
-      } else {
-#if !COLLECTIONS_NO_ROBIN_HOOD_HASHING
-        // If our candidate's ideal bucket is after the hole, then it follows
-        // from the Robin Hood probe length invariant that no subsequent items
-        // can possibly want to be below or at the hole, either. (Otherwise
-        // they should've been swapped with the current candidate.)
-        break
-#endif
-      }
-      wrapBucket(after: &candidate)
+    // Probes only ever continue past groups that have no empty buckets. If
+    // there is no run of `groupWidth` non-empty buckets that includes this
+    // bucket, then no probe could have ever passed through it, and we don't
+    // need a tombstone. (Once a group becomes free of empty buckets, it stays
+    // that way until the next rehash, so it is enough to check the current
+    // state.)
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    let mask = bucketCount &- 1
+    let w = UInt(bitPattern: Self.groupWidth)
+    let before = unsafe Group(
+      bytes + Int(bitPattern: (bucket._offset &- w) & mask)).empties
+    let after = unsafe Group(bytes + bucket.offset).empties
+    // The number of consecutive non-empty buckets just before `bucket`, and
+    // starting at `bucket`.
+    let nonEmptyBefore = before.leadingZeroBitCount &>> 3
+    let nonEmptyAfter = after.trailingZeroBitCount &>> 3
+    if nonEmptyBefore &+ nonEmptyAfter < Self.groupWidth {
+      bitmap.clearOccupied(bucket)
+    } else {
+      bitmap.setControlByte(at: bucket, to: Self.deletedControlByte)
+      _tombstoneCount &+= 1
     }
-    bitmap.clearOccupied(hole)
-
-    // Calculating the exact maximum probe length would not be feasible here,
-    // so we simply limit it to the current count, which is a trivial upper
-    // bound. This allows _maxProbeLength to get out of sync with reality.
-    // It will get reset to the exact value at the next rehashing, but if
-    // the table never gets resized, then this parameter may get significantly
-    // larger than it should be. The hope here is that it won't get so much
-    // larger that it would materially affect the performance of negative
-    // lookups. (We _could_ store a histogram of probe lengths to allow precise
-    // incremental updates here (like the original thesis suggests), but it's
-    // unclear if the benefits of that would outweigh the costs.)
-    // (FIXME: Try it and see.)
-    if _maxProbeLength > self.count {
-      _maxProbeLength = self.count
-    }
-
-    return hole
+    return bucket
   }
 
   /// Finalize the hole at the given bucket, by moving it to some other position
-  /// (if needed), then marking it as unoccupied.
+  /// (if needed), then marking it as empty.
   ///
   /// This does not fully restore the hash table to a usable state, but it
   /// does enough to allow the hash table to get resized.

@@ -99,6 +99,14 @@
             "OrderedDictionary<Int, Int> random removals (existing keys)",
             "OrderedDictionary<Int, Int> random removals (missing keys)",
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "OrderedDictionary<Int, Int> deinit",
+            "OrderedDictionary<Int, String> deinit",
+          ]
         }
       ]
     },
@@ -244,6 +252,22 @@
             "Dictionary<Int, Int> updateValue(_:forKey:), insert",
             "OrderedDictionary<Int, Int> updateValue(_:forKey:), existing",
             "OrderedDictionary<Int, Int> updateValue(_:forKey:), append",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "OrderedDictionary<Int, Int> deinit",
+            "Dictionary<Int, Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "OrderedDictionary<Int, String> deinit",
+            "Dictionary<Int, String> deinit",
           ]
         }
       ]

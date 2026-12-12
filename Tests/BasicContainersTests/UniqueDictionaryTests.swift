@@ -423,6 +423,32 @@ class UniqueDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_churn_full_growsOnce() {
+    // Repeatedly removing and inserting items in a full dictionary builds up
+    // tombstones. Rather than rehashing in place at short intervals, the
+    // dictionary should grow its storage once, then settle.
+    withEvery("scale", in: _HTable.minimumScale ..< _HTable.minimumScale + 4) { scale in
+      let count = _HTable.maximumCapacity(forScale: scale)
+      var d = UniqueDictionary<Int, Int>(minimumCapacity: count)
+      for i in 0 ..< count {
+        expectNil(d.insertValue(i, forKey: i))
+      }
+      expectEqual(d._scale, scale)
+      withEvery("i", in: 0 ..< 8 * count) { i in
+        expectEqual(d.removeValue(forKey: i), i)
+        expectNil(d.insertValue(count + i, forKey: count + i))
+        expectTrue(d._checkInvariants())
+        expectLessThanOrEqual(d._scale, scale + 1)
+      }
+      expectEqual(d._scale, scale + 1)
+      expectEqual(d.count, count)
+      withEvery("i", in: 0 ..< 9 * count) { i in
+        let v = d.withValue(forKey: i) { $0 }
+        expectEqual(v, i >= 8 * count ? i : nil)
+      }
+    }
+  }
+
   func test_removeAll() {
     typealias Key = LifetimeTracked<Int>
     typealias Value = LifetimeTracked<String>

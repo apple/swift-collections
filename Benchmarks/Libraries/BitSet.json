@@ -55,12 +55,26 @@
             "BitSet index(after:) (50% filled)"
           ]
         },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "BitSet deinit",
+          ]
+        },
       ]
     },
     {
       "kind": "group",
       "title": "BitArray Operations",
       "contents": [
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "BitArray deinit",
+          ]
+        },
       ]
     },
     {

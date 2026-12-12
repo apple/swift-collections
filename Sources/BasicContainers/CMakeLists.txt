@@ -56,6 +56,7 @@ target_sources(${module_name} PRIVATE
   "HashTable/_HTable.swift"
   "HashTable/_HTable+Bitmap.swift"
   "HashTable/_HTable+Bucket.swift"
+  "HashTable/_HTable+ControlBytes.swift"
   "HashTable/_HTable+Consumption.swift"
   "HashTable/_HTable+Debug.swift"
   "HashTable/_HTable+Deprecated.swift"

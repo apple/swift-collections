@@ -24,12 +24,16 @@ extension _HTable {
     package typealias Bucket = _HTable.Bucket
 
     @_alwaysEmitIntoClient
-    package let _words: UnsafeMutableBufferPointer<Word>
+    package let _controlBytes: UnsafeMutablePointer<UInt8>?
+
+    @_alwaysEmitIntoClient
+    package let _bucketCount: UInt
 
     @_alwaysEmitIntoClient
     @_lifetime(borrow table)
     package init(table: borrowing _HTable) {
-      unsafe self._words = .init(start: table._bitmap, count: table.wordCount)
+      unsafe self._controlBytes = table._controlBytes
+      self._bucketCount = table.isSmall ? 0 : table.bucketCount
     }
   }
 }
@@ -38,45 +42,46 @@ extension _HTable.Bitmap {
   @usableFromInline
   package typealias Word = _HTable.Word
 
+  /// The number of (synthesized) occupancy words covering this table.
+  @_alwaysEmitIntoClient
+  @_transparent
+  package var _wordCount: Int {
+    Word.wordCount(forBitCount: _bucketCount)
+  }
+
   @_transparent
   @inlinable
   @safe
   package func isValid(_ bucket: Bucket) -> Bool {
-    unsafe bucket.word < _words.count
+    bucket._offset < _bucketCount
   }
 
   @_transparent
   @inlinable
   package func isOccupied(_ bucket: Bucket) -> Bool {
-    assert(isValid(bucket))
-    return unsafe _words[bucket.word].contains(bucket.bit)
-  }
-
-  @_transparent
-  @inlinable
-  package func setOccupied(_ bucket: Bucket) {
-    assert(isValid(bucket))
-    unsafe _words[bucket.word].set(bucket.bit)
+    controlByte(at: bucket) != _HTable.emptyControlByte
   }
 
   @_transparent
   @inlinable
   package func clearOccupied(_ bucket: Bucket) {
-    assert(isValid(bucket))
-    unsafe _words[bucket.word].clear(bucket.bit)
+    setControlByte(at: bucket, to: _HTable.emptyControlByte)
   }
 
   @_transparent
   @inlinable
   package func clearAll() {
-    unsafe _words.update(repeating: .empty)
+    guard let bytes = unsafe _controlBytes else { return }
+    unsafe bytes.update(
+      repeating: _HTable.emptyControlByte,
+      count: Int(bitPattern: _bucketCount) &+ _HTable.groupWidth)
   }
 
   @_alwaysEmitIntoClient
   package func occupiedCount() -> Int {
     var c = 0
-    for i in unsafe 0 ..< _words.count {
-      unsafe c += _words[i].count
+    for i in 0 ..< _wordCount {
+      c += _word(i).count
     }
     return c
   }
@@ -84,20 +89,24 @@ extension _HTable.Bitmap {
   @inlinable
   package func firstOccupiedBucket(from start: Bucket) -> Bucket? {
     guard isValid(start) else { return nil }
-
-    var word = start.word
-    var bits = unsafe _words[word]
-    bits.removeAll(upTo: start.bit)
-
+    // Scan control bytes directly, a group at a time. This is much cheaper
+    // than synthesizing whole bitmap words when the next occupied bucket is
+    // nearby (which is the common case).
+    let bytes = unsafe _controlBytes.unsafelyUnwrapped
+    let groupWidth = UInt(bitPattern: _HTable.groupWidth)
+    var offset = start._offset
     while true {
-      if let bit = bits.firstMember {
-        return Bucket(word: word, bit: bit)
+      let occupied = unsafe _HTable.Group(
+        bytes + Int(bitPattern: offset)).bits & _HTable.Group._highs
+      if occupied != 0 {
+        let result = offset &+ UInt(
+          bitPattern: occupied.trailingZeroBitCount &>> 3)
+        // Groups that reach past the last bucket include mirrored control
+        // bytes; anything we find there means there are no more items.
+        return result < _bucketCount ? Bucket(offset: result) : nil
       }
-      word &+= 1
-      if unsafe word >= _words.count {
-        return nil
-      }
-      unsafe bits = _words[word]
+      offset &+= groupWidth
+      if offset >= _bucketCount { return nil }
     }
   }
 
@@ -105,16 +114,16 @@ extension _HTable.Bitmap {
   package func firstOccupiedBucket(
     from start: Bucket, limit: Bucket
   ) -> Bucket {
-    assert(unsafe isValid(start) && start <= limit && limit.word <= _words.count)
+    assert(isValid(start) && start <= limit && limit.word <= _wordCount)
     var word = start.word
-    var bits = unsafe _words[word]
+    var bits = _word(word)
     bits.removeAll(upTo: start.bit)
     while word < limit.word {
       if let bit = bits.firstMember {
         return Bucket(word: word, bit: bit)
       }
       word &+= 1
-      unsafe bits = word < _words.count ? _words[word] : .empty
+      bits = word < _wordCount ? _word(word) : .empty
     }
     bits.removeAll(from: limit.bit)
     if let bit = bits.firstMember {
@@ -125,41 +134,17 @@ extension _HTable.Bitmap {
 
   /// Note: If the bitmap has fewer than Word.capacity bits, then this may
   /// report an unoccupied bit beyond the end of its actual size.
-  @inlinable
-  package func collisionChainEnd(from start: Bucket) -> Bucket {
-    assert(isOccupied(start))
-    var word = start.word
-    var bits = unsafe _words[word]
-    bits.insertAll(upTo: start.bit)
-    var wrapped = false
-    while true {
-      bits.formComplement()
-      if let bit = bits.firstMember {
-        return Bucket(word: word, bit: bit)
-      }
-      word &+= 1
-      if unsafe word >= _words.count {
-        precondition(!wrapped, "Corrupt hash table")
-        wrapped = true
-        word = 0
-      }
-      unsafe bits = _words[word]
-    }
-  }
-
-  /// Note: If the bitmap has fewer than Word.capacity bits, then this may
-  /// report an unoccupied bit beyond the end of its actual size.
   internal func _nextOccupiedChunkEnd(
     from start: Bucket,
     maxCount: Int
   ) -> Bucket {
     assert(isValid(start))
     var word = start.word
-    var bits = unsafe _words[word]
+    var bits = _word(word)
     bits.insertAll(upTo: start.bit)
-    var remainder = unsafe Swift.min(
+    var remainder = Swift.min(
       UInt(bitPattern: maxCount) &+ start.bit,
-      UInt(bitPattern: (_words.count &- start.word) &* Word.capacity))
+      UInt(bitPattern: (_wordCount &- start.word) &* Word.capacity))
     while true {
       bits.formComplement()
       if let bit = bits.firstMember {
@@ -171,8 +156,8 @@ extension _HTable.Bitmap {
       word &+= 1
       remainder &-= Word._capacity
       guard remainder > 0 else { break }
-      assert(unsafe word < _words.count)
-      unsafe bits = _words[word]
+      assert(word < _wordCount)
+      bits = _word(word)
     }
     return Bucket(word: word, bit: remainder)
   }

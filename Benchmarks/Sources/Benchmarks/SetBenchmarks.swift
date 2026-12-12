@@ -35,19 +35,19 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> init from range",
       input: Int.self
     ) { size in
-      blackHole(Set(0 ..< size))
+      return Set(0 ..< size)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> init from unsafe buffer",
       input: [Int].self
     ) { input in
-      input.withUnsafeBufferPointer { buffer in
-        blackHole(Set(buffer))
+      return input.withUnsafeBufferPointer { buffer in
+        Set(buffer)
       }
     }
 
@@ -100,7 +100,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert",
       input: [Int].self
     ) { input in
@@ -109,10 +109,10 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert, reserving capacity",
       input: [Int].self
     ) { input in
@@ -122,10 +122,10 @@ extension Benchmark {
         set.insert(i)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Set<Int> insert, shared",
       input: [Int].self
     ) { input in
@@ -136,7 +136,7 @@ extension Benchmark {
         blackHole(copy)
       }
       precondition(set.count == input.count)
-      blackHole(set)
+      return set
     }
 
     self.add(
@@ -184,8 +184,10 @@ extension Benchmark {
     ) { input, removals in
       return { timer in
         var set = Set(input)
-        for i in removals {
-          set.remove(i)
+        timer.measure {
+          for i in removals {
+            set.remove(i)
+          }
         }
         precondition(set.isEmpty)
         blackHole(set)
@@ -198,10 +200,12 @@ extension Benchmark {
     ) { input, removals in
       return { timer in
         var set = Set(input)
-        for i in removals {
-          let copy = set
-          set.remove(i)
-          blackHole(copy)
+        timer.measure {
+          for i in removals {
+            let copy = set
+            set.remove(i)
+            blackHole(copy)
+          }
         }
         precondition(set.isEmpty)
         blackHole(set)
@@ -476,6 +480,38 @@ extension Benchmark {
       }
     }
     
+
+    self.add(
+      title: "Set<Int> update(with:), existing",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = Set(input)
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: i) != nil)
+          }
+        }
+        precondition(set.count == input.count)
+        blackHole(set)
+      }
+    }
+
+    self.add(
+      title: "Set<Int> update(with:), insert",
+      input: ([Int], [Int]).self
+    ) { input, lookups in
+      return { timer in
+        var set = Set(input)
+        timer.measure {
+          for i in lookups {
+            precondition(set.update(with: input.count + i) == nil)
+          }
+        }
+        precondition(set.count == 2 * input.count)
+        blackHole(set)
+      }
+    }
     self.add(
       title: "Set<Int> equality, unique",
       input: Int.self
@@ -500,6 +536,66 @@ extension Benchmark {
           precondition(left == right)
         }
       }
+    }
+
+    self.add(
+      title: "Set<Int> sliding window (remove oldest, insert new)",
+      input: [Int].self
+    ) { input in
+      return { timer in
+        let c = input.count
+        var set = Set<Int>()
+        for i in input {
+          set.insert(i)
+        }
+        timer.measure {
+          for i in input {
+            precondition(set.remove(i) != nil)
+            set.insert(c + i)
+          }
+        }
+        precondition(set.count == c)
+        blackHole(set)
+      }
+    }
+
+    self.addSimpleExcludingDestruction(
+      title: "Set<Int> insert with interspersed removals",
+      input: [Int].self
+    ) { input in
+      var set = Set<Int>()
+      var oldest = 0
+      for (j, i) in input.enumerated() {
+        set.insert(i)
+        if j & 1 == 1 {
+          precondition(set.remove(input[oldest]) != nil)
+          oldest += 1
+        }
+      }
+      precondition(set.count == input.count - input.count / 2)
+      return set
+    }
+
+    self.addDestruction(
+      title: "Set<Int> deinit",
+      input: [Int].self
+    ) { input in
+      var set = Set<Int>(minimumCapacity: input.count)
+      for item in input.lazy.map({ $0 }) {
+        set.insert(item)
+      }
+      return set
+    }
+
+    self.addDestruction(
+      title: "Set<String> deinit",
+      input: [Int].self
+    ) { input in
+      var set = Set<String>(minimumCapacity: input.count)
+      for item in input.lazy.map({ String($0) }) {
+        set.insert(item)
+      }
+      return set
     }
     
   }

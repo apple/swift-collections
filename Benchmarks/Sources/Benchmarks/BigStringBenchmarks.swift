@@ -110,18 +110,18 @@ extension Benchmark {
 
     // MARK: BigString initialization
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "BigString init from native string",
       input: NativeStringInput.self
     ) { input in
-      blackHole(BigString(input.value))
+      return BigString(input.value)
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "BigString init from bridged string",
       input: BridgedStringInput.self
     ) { input in
-      blackHole(BigString(input.value))
+      return BigString(input.value)
     }
 
     // MARK: BigString iteration
@@ -454,6 +454,13 @@ extension Benchmark {
           precondition(actual == expected)
         }
       }
+    }
+
+    self.addDestruction(
+      title: "BigString deinit",
+      input: NativeStringInput.self
+    ) { input in
+      return BigString(input.value)
     }
   }
 }

@@ -82,6 +82,12 @@ extension UniqueDictionary where Key: ~Copyable, Value: ~Copyable {
   public var _scale: UInt8 {
     _storage._scale
   }
+
+  @_alwaysEmitIntoClient
+  @_transparent
+  public var _storageCapacity: Int {
+    _storage._storageCapacity
+  }
 }
 
 #endif

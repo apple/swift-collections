@@ -41,6 +41,14 @@
             "Heap<Int> popMax",
             "Heap<Int> popMin"
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "Heap<Int> deinit",
+            "Heap<String> deinit",
+          ]
         }
       ]
     },

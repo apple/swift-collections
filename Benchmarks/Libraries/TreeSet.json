@@ -312,6 +312,14 @@
               ]
             },
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "TreeSet<Int> deinit",
+            "TreeSet<String> deinit",
+          ]
         }
       ]
     },
@@ -883,6 +891,22 @@
             },
           ]
         },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "TreeSet<Int> deinit",
+            "Set<Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "TreeSet<String> deinit",
+            "Set<String> deinit",
+          ]
+        }
       ]
     },
   ]

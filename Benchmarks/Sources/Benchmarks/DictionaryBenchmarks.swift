@@ -160,7 +160,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, unique",
       input: [Int].self
     ) { input in
@@ -169,10 +169,10 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, shared",
       input: [Int].self
     ) { input in
@@ -183,10 +183,10 @@ extension Benchmark {
         blackHole((copy, d))
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "Dictionary<Int, Int> subscript, insert, reserving capacity",
       input: [Int].self
     ) { input in
@@ -196,7 +196,7 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -436,6 +436,66 @@ extension Benchmark {
           precondition(left == right)
         }
       }
+    }
+
+    self.add(
+      title: "Dictionary<Int, Int> sliding window (remove oldest, insert new)",
+      input: [Int].self
+    ) { input in
+      return { timer in
+        let c = input.count
+        var d = [Int: Int]()
+        for i in input {
+          d[i] = 2 * i
+        }
+        timer.measure {
+          for i in input {
+            precondition(d.removeValue(forKey: i) != nil)
+            d[c + i] = 2 * i
+          }
+        }
+        precondition(d.count == c)
+        blackHole(d)
+      }
+    }
+
+    self.addSimpleExcludingDestruction(
+      title: "Dictionary<Int, Int> insert with interspersed removals",
+      input: [Int].self
+    ) { input in
+      var d = [Int: Int]()
+      var oldest = 0
+      for (j, i) in input.enumerated() {
+        d[i] = 2 * i
+        if j & 1 == 1 {
+          precondition(d.removeValue(forKey: input[oldest]) != nil)
+          oldest += 1
+        }
+      }
+      precondition(d.count == input.count - input.count / 2)
+      return d
+    }
+
+    self.addDestruction(
+      title: "Dictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      var d = [Int: Int](minimumCapacity: input.count)
+      for i in input {
+        d[i] = 2 * i
+      }
+      return d
+    }
+
+    self.addDestruction(
+      title: "Dictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      var d = [Int: String](minimumCapacity: input.count)
+      for i in input {
+        d[i] = String(2 * i)
+      }
+      return d
     }
     
   }

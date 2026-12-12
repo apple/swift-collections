@@ -26,10 +26,7 @@ extension RigidSet: Container where Element: ~Copyable {
   @_alwaysEmitIntoClient
   public func currentIndex(of iterator: inout BorrowingIterator) -> Index {
     precondition(_validateIterator(iterator))
-    if iterator._bucketIterator.isAtEnd {
-      return Index(_bucket: iterator._endBucket)
-    }
-    return Index(_bucket: iterator._bucketIterator.currentBucket)
+    return Index(_bucket: iterator._currentBucket())
   }
 
   @_alwaysEmitIntoClient

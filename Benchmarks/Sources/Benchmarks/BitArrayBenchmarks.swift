@@ -31,15 +31,13 @@ extension Benchmark {
       }
     }
 
-    self.add(
+    self.addExcludingDestruction(
       title: "BitArray init(repeating: true, count:)",
       input: Int.self
-    ) { input in
+    ) { (input: Int) -> (() -> BitArray)? in
       guard input > 0 else { return nil }
-      return { timer in
-        timer.measure {
-          blackHole(BitArray(repeating: true, count: input))
-        }
+      return {
+        BitArray(repeating: true, count: input)
       }
     }
 
@@ -85,6 +83,13 @@ extension Benchmark {
         }
         blackHole(a)
       }
+    }
+
+    self.addDestruction(
+      title: "BitArray deinit",
+      input: Int.self
+    ) { input in
+      return BitArray(repeating: true, count: input)
     }
   }
 }

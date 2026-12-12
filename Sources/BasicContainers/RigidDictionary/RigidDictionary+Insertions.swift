@@ -55,21 +55,22 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     let keys = unsafe _keyBuf
     let values = unsafe _valueBuf
     let seed = self._keys._seed
-    var newBucket: _Bucket? = nil
     let bucket = unsafe self._keys._table.insertNew_Large(
       hashValue: hashValue,
       hashGenerator: {
         unsafe keys[$0]._rawHashValue(seed: seed)
       },
-      swapper: { bucket in
-        // The first swap puts the new item in its final place.
-        if newBucket == nil { newBucket = bucket }
-        unsafe swap(&key, &keys[bucket])
-        unsafe swap(&value, &values[bucket])
+      mover: {
+        unsafe keys._initializeElement(at: $1, to: keys._ptr(at: $0).move())
+        unsafe values._initializeElement(at: $1, to: values._ptr(at: $0).move())
+      },
+      swapper: {
+        unsafe swap(&keys[$0], &keys[$1])
+        unsafe swap(&values[$0], &values[$1])
       })
     unsafe keys.initializeElement(at: bucket.offset, to: key)
     unsafe values.initializeElement(at: bucket.offset, to: value)
-    return newBucket ?? bucket
+    return bucket
   }
 
   
@@ -93,7 +94,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     _ value: consuming Value,
     forKey key: consuming Key
   ) -> Value? {
-    let r = _find(key)
+    let r = _findPrefetching(key)
     if let bucket = r.bucket {
       return unsafe exchange(&_valuePtr(at: bucket).pointee, with: value)
     }
@@ -109,7 +110,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     forKey key: consuming Key,
     _ body: (borrowing Key) throws(E) -> Value
   ) throws(E) -> Ref<Value> {
-    let r = _find(key)
+    let r = _findPrefetching(key)
     let bucket: _Bucket
     if let b = r.bucket {
       bucket = b
@@ -129,7 +130,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     var bucket: _Bucket?
     var value: Value?
     
-    let r = _keys._find(key)
+    let r = _keys._findPrefetching(key)
     bucket = r.bucket
     if let bucket {
       value = unsafe _valuePtr(at: bucket).move()

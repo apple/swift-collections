@@ -78,6 +78,14 @@
             "Deque<Int> removeLast (contiguous)",
             "Deque<Int> removeLast (discontiguous)"
           ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit",
+          "tasks": [
+            "Deque<Int> deinit",
+            "Deque<String> deinit",
+          ]
         }
       ]
     },
@@ -328,6 +336,26 @@
             "std::deque<intptr_t> sort",
             "Deque<Int> sort (contiguous)",
             "Deque<Int> sort (discontiguous)"
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-Int",
+          "tasks": [
+            "Deque<Int> deinit",
+            "RigidDeque<Int> deinit",
+            "UniqueDeque<Int> deinit",
+            "Array<Int> deinit",
+          ]
+        },
+        {
+          "kind": "chart",
+          "title": "deinit-String",
+          "tasks": [
+            "Deque<String> deinit",
+            "RigidDeque<String> deinit",
+            "UniqueDeque<String> deinit",
+            "Array<String> deinit",
           ]
         }
       ]

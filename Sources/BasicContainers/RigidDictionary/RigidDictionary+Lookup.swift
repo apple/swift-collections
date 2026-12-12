@@ -13,6 +13,10 @@
 
 #if compiler(>=6.4) && UnstableHashedContainers
 
+#if !COLLECTIONS_SINGLE_MODULE
+import InternalCollectionsUtilities
+#endif
+
 @available(SwiftStdlib 5.0, *)
 extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
   @_alwaysEmitIntoClient
@@ -23,12 +27,29 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     self._keys._find(key)
   }
 
+  /// Look up `key`, prefetching the key and value in its ideal bucket.
+  /// This speeds up successful lookups in large tables, but it slows down
+  /// unsuccessful ones, so only use it in operations where the key is expected
+  /// to be found.
+  @_alwaysEmitIntoClient
+  @_transparent
+  package borrowing func _findPrefetching(
+    _ key: borrowing Key
+  ) -> (bucket: _Bucket?, hashValue: Int) {
+    let keys = unsafe _keys._memberBuf
+    let values = unsafe _values
+    return self._keys._find(key, prefetcher: {
+      unsafe UnsafePointer(keys._ptr(at: $0))._prefetchForReading()
+      unsafe UnsafePointer(values.advanced(by: $0.offset))._prefetchForReading()
+    })
+  }
+
   /// Checks if the given key is present in the `RigidDictionary`.
   ///
   /// - Parameter key: The key to find in the dictionary.
   @inlinable
   public func containsKey(_ key: borrowing Key) -> Bool {
-    _find(key).bucket != nil
+    _findPrefetching(key).bucket != nil
   }
 
   /// Checks if the given key is present in the `RigidDictionary`, and returns
@@ -43,7 +64,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
   public func value(
     forKey key: borrowing Key
   ) -> Ref<Value>? {
-    guard let bucket = self._find(key).bucket else { return nil }
+    guard let bucket = self._findPrefetching(key).bucket else { return nil }
     return unsafe Ref(unsafeAddress: _valuePtr(at: bucket), borrowing: self)
   }
 
@@ -59,7 +80,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
   public mutating func mutableValue(
     forKey key: borrowing Key
   ) -> MutableRef<Value>? {
-    guard let bucket = self._find(key).bucket else { return nil }
+    guard let bucket = self._findPrefetching(key).bucket else { return nil }
     return unsafe MutableRef(unsafeAddress: _valuePtr(at: bucket), mutating: &self)
   }
 
@@ -72,7 +93,7 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
     forKey key: borrowing Key,
     _ body: (borrowing Value) throws(E) -> R?
   ) throws(E) -> R? {
-    guard let bucket = self._find(key).bucket else { return nil }
+    guard let bucket = self._findPrefetching(key).bucket else { return nil }
     return unsafe try body(_valueBuf[bucket])
   }
   

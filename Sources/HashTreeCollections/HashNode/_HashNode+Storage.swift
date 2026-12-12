@@ -49,9 +49,56 @@ extension _HashNode {
 
     @inlinable
     deinit {
-      unsafe UnsafeHandle.update(self) { handle in
-        unsafe handle.children.deinitialize()
-        unsafe handle.reverseItems.deinitialize()
+      // Class deinitializers always run unspecialized. To keep tree
+      // destruction fast, avoid operations that would need to look up generic
+      // metadata (such as for `_HashNode` or the item tuple type) unless we
+      // actually need to destroy items.
+      unsafe self.withUnsafeMutablePointers { header, elements in
+        // Children are layout-compatible with `_RawHashNode`, which isn't
+        // generic.
+        unsafe elements.deinitialize(count: header.pointee.childCount)
+        if !_isPOD(Key.self) || !_isPOD(Value.self) {
+          unsafe Self._destroyItems(
+            end: UnsafeMutableRawPointer(elements) + header.pointee.byteCapacity,
+            count: header.pointee.itemCount)
+        }
+      }
+    }
+
+    /// Destroy the `count` items that immediately precede `end`.
+    ///
+    /// This computes the layout of the `(key: Key, value: Value)` tuple by
+    /// hand: querying `MemoryLayout<Element>` in unspecialized code (such as
+    /// `deinit`) requires an expensive lookup of the tuple's metadata.
+    @inlinable
+    internal static func _destroyItems(
+      end: UnsafeMutableRawPointer, count: Int
+    ) {
+      let keySize = MemoryLayout<Key>.size
+      let valueAlignment = MemoryLayout<Value>.alignment
+      let alignment = Swift.max(MemoryLayout<Key>.alignment, valueAlignment)
+      let valueOffset = (keySize &+ valueAlignment &- 1) & ~(valueAlignment &- 1)
+      let size = valueOffset &+ MemoryLayout<Value>.size
+      let stride = Swift.max(1, (size &+ alignment &- 1) & ~(alignment &- 1))
+      assert(MemoryLayout<Element>.stride == stride)
+      assert(MemoryLayout<Element>.offset(of: \.value) == valueOffset)
+
+      var item = unsafe end - count &* stride
+      if _isPOD(Value.self), stride == MemoryLayout<Key>.stride {
+        // Items are laid out like an array of keys. (E.g., in `TreeSet`.)
+        unsafe item.assumingMemoryBound(to: Key.self).deinitialize(count: count)
+        return
+      }
+      for _ in 0 ..< count {
+        if !_isPOD(Key.self) {
+          unsafe item.assumingMemoryBound(to: Key.self).deinitialize(count: 1)
+        }
+        if !_isPOD(Value.self) {
+          unsafe (item + valueOffset)
+            .assumingMemoryBound(to: Value.self)
+            .deinitialize(count: 1)
+        }
+        unsafe item += stride
       }
     }
   }

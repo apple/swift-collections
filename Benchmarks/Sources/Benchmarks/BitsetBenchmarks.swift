@@ -181,29 +181,27 @@ extension Benchmark {
       }
     }
     
-    self.add(
+    self.addSimpleExcludingDestruction(
       title: "BitSet insert",
       input: [Int].self
     ) { input in
-      return { timer in
-        var set: BitSet = []
-        for i in input {
-          precondition(set.insert(i).inserted)
-        }
+      var set: BitSet = []
+      for i in input {
+        precondition(set.insert(i).inserted)
       }
+      return set
     }
 
-    self.add(
+    self.addSimpleExcludingDestruction(
       title: "BitSet insert, reserving capacity",
       input: [Int].self
     ) { input in
-      return { timer in
-        var set: BitSet = []
-        set.reserveCapacity(input.count)
-        for i in input {
-          precondition(set.insert(i).inserted)
-        }
+      var set: BitSet = []
+      set.reserveCapacity(input.count)
+      for i in input {
+        precondition(set.insert(i).inserted)
       }
+      return set
     }
 
     self.add(
@@ -421,15 +419,13 @@ extension Benchmark {
       }
     }
 
-    self.add(
+    self.addExcludingDestruction(
       title: "BitSet init from Range",
       input: Int.self
-    ) { input in
+    ) { (input: Int) -> (() -> BitSet)? in
       guard input > 0 else { return nil }
-      return { timer in
-        timer.measure {
-          blackHole(BitSet(0 ..< input))
-        }
+      return {
+        BitSet(0 ..< input)
       }
     }
 
@@ -472,6 +468,13 @@ extension Benchmark {
           blackHole(BitSet.Counted(0 ..< input))
         }
       }
+    }
+
+    self.addDestruction(
+      title: "BitSet deinit",
+      input: [Int].self
+    ) { input in
+      return BitSet(input)
     }
   }
 }

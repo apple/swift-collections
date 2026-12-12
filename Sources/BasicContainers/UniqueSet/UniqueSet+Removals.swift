@@ -29,7 +29,7 @@ extension UniqueSet where Element: ~Copyable {
   
   @inlinable
   public mutating func remove(_ member: borrowing Element) -> Element? {
-    let r = _storage._find(member)
+    let r = _storage._findPrefetching(member)
     guard let bucket = r.bucket else { return nil }
     return unsafe _remove(at: bucket)
   }

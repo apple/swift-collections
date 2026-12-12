@@ -71,13 +71,6 @@ extension RigidDictionary where Key: ~Copyable, Value: ~Copyable {
           unsafe srcValue = sourceValues + $0.offset
           return unsafe srcKey.pointee._rawHashValue(seed: seed)
         },
-        hashGenerator: {
-          unsafe targetKeys[$0.offset]._rawHashValue(seed: seed)
-        },
-        swapper: {
-          unsafe swap(&srcKey.pointee, &targetKeys[$0.offset])
-          unsafe swap(&srcValue.pointee, &targetValues[$0.offset])
-        },
         finalizer: {
           unsafe (targetKeys + $0.offset).initialize(to: srcKey.move())
           unsafe (targetValues + $0.offset).initialize(to: srcValue.move())

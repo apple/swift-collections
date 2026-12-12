@@ -180,7 +180,7 @@ extension Benchmark {
       }
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeDictionary<Int, Int> subscript, insert, unique",
       input: [Int].self
     ) { input in
@@ -189,10 +189,10 @@ extension Benchmark {
         d[i] = 2 * i
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
-    self.addSimple(
+    self.addSimpleExcludingDestruction(
       title: "TreeDictionary<Int, Int> subscript, insert, shared",
       input: [Int].self
     ) { input in
@@ -203,7 +203,7 @@ extension Benchmark {
         blackHole((copy, d))
       }
       precondition(d.count == input.count)
-      blackHole(d)
+      return d
     }
 
     self.add(
@@ -529,6 +529,19 @@ extension Benchmark {
         }
       }
     }
-    
+
+    self.addDestruction(
+      title: "TreeDictionary<Int, Int> deinit",
+      input: [Int].self
+    ) { input in
+      return TreeDictionary(uniqueKeysWithValues: input.lazy.map { ($0, 2 * $0) })
+    }
+
+    self.addDestruction(
+      title: "TreeDictionary<Int, String> deinit",
+      input: [Int].self
+    ) { input in
+      return TreeDictionary(uniqueKeysWithValues: input.lazy.map { ($0, String(2 * $0)) })
+    }
   }
 }

@@ -77,6 +77,12 @@ extension UniqueSet where Element: ~Copyable {
 
   @_alwaysEmitIntoClient
   @_transparent
+  public var _storageCapacity: Int {
+    _storage._storageCapacity
+  }
+
+  @_alwaysEmitIntoClient
+  @_transparent
   public var _isSmall: Bool {
     _storage._isSmall
   }
