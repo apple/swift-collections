@@ -487,6 +487,18 @@ class RigidSetTests: CollectionTestCase {
       }
     }
   }
+
+  @available(SwiftStdlib 6.4, *)
+  func test_borrowing_iterator_from_endIndex() {
+    withEvery("capacity", in: [0, 1, 10, 28, 29, 100, 1000]) { capacity in
+      var s = RigidSet<Int>(capacity: capacity)
+      for i in 0 ..< capacity {
+        s.insert(i)
+      }
+      var it = s.makeBorrowingIterator(from: s.endIndex, to: s.endIndex)
+      expectTrue(it.nextSpan().isEmpty)
+    }
+  }
 #endif
 
   func test_probeLengths() {
