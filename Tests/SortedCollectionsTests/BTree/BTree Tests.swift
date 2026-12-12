@@ -45,6 +45,49 @@ final class BTreeTests: CollectionTestCase {
     }
   }
 
+  func test_updateAnyValue_updatingKey() {
+    // Keys that compare equal but are distinguishable by their tag.
+    struct Key: Comparable {
+      var value: Int
+      var tag: Int
+
+      static func == (left: Self, right: Self) -> Bool {
+        left.value == right.value
+      }
+
+      static func < (left: Self, right: Self) -> Bool {
+        left.value < right.value
+      }
+    }
+
+    // `nil` calls the method without the argument.
+    let modes: [Bool?] = [nil, false, true]
+    withEvery("count", in: [1, 2, 4, 8, 16, 32, 64]) { count in
+      withEvery("offset", in: 0 ..< count) { offset in
+        withEvery("updatingKey", in: modes) { updatingKey in
+          var tree = _BTree<Key, Int>(capacity: 2)
+          for i in 0 ..< count {
+            tree.updateAnyValue(i, forKey: Key(value: i, tag: 0))
+          }
+          let key = Key(value: offset, tag: 1)
+          let old: _BTree<Key, Int>.Element?
+          if let updatingKey = updatingKey {
+            old = tree.updateAnyValue(-1, forKey: key, updatingKey: updatingKey)
+          } else {
+            old = tree.updateAnyValue(-1, forKey: key)
+          }
+          expectEqual(old?.key.tag, 0)
+          expectEqual(old?.value, offset)
+          expectEqual(tree.count, count)
+          // Only `updatingKey: true` replaces the stored key.
+          let element = tree[tree.index(atOffset: offset)]
+          expectEqual(element.key.tag, updatingKey == true ? 1 : 0)
+          expectEqual(element.value, -1)
+        }
+      }
+    }
+  }
+
   func test_indexAtOffset() {
     withEvery("count", in: [1, 2, 4, 8, 16, 32, 64]) { count in
       btreeOfSize(count) { btree, kvs in
