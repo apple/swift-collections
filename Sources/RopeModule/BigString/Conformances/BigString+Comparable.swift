@@ -13,12 +13,24 @@
 
 @available(SwiftStdlib 6.2, *)
 extension BigString: Comparable {
+  /// Returns a Boolean value indicating whether the first big string orders before
+  /// the second.
+  ///
+  /// Big strings are ordered lexicographically by their characters: the result
+  /// is the same as `left.lexicographicallyPrecedes(right)`. The first pair of
+  /// characters that differ decides the order, using `Character`'s `<`
+  /// operator, and a big string orders before any longer big string that starts
+  /// with it.
+  ///
+  /// This can differ from `String`'s `<` operator, which compares the
+  /// normalized contents of the whole string instead. For example, the
+  /// characters `"\r"` and `"\r\n"` differ, and `"\r"` orders first, so
+  /// `BigString("\ra") < BigString("\r\n")` is `true`, while `"\ra" < "\r\n"` is
+  /// `false`.
   public static func < (left: Self, right: Self) -> Bool {
-    // FIXME: Implement properly normalized comparisons & hashing.
-    // This is somewhat tricky as we shouldn't just normalize individual pieces of the string
-    // split up on random Character boundaries -- Unicode does not promise that
-    // norm(a + c) == norm(a) + norm(b) in this case.
-    // To do this properly, we'll probably need to expose new stdlib entry points. :-/
+    // This deliberately compares `Character`s one by one rather than normalizing the whole
+    // string: Unicode doesn't promise that normalization distributes over grapheme breaks
+    // if the segmentation rules are tailored to local needs.
     if left.isIdentical(to: right) { return false }
     // FIXME: Even if we keep doing characterwise comparisons, we should skip over shared subtrees.
     var it1 = left.makeIterator()
