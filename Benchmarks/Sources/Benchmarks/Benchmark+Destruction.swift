@@ -56,7 +56,7 @@ extension Benchmark {
       return { timer in
         var batchSize = 1
         while true {
-          var results = UniqueArray<Result>(capacity: batchSize)
+          var results = UniqueArray<Result>(minimumCapacity: batchSize)
           let start = Tick.now
           for _ in 0 ..< batchSize {
             results.append(task())
@@ -87,7 +87,7 @@ extension Benchmark {
       return { timer in
         var batchSize = 1
         while true {
-          var results = UniqueArray<Result>(capacity: batchSize)
+          var results = UniqueArray<Result>(minimumCapacity: batchSize)
           for _ in 0 ..< batchSize {
             results.append(build(input))
           }
