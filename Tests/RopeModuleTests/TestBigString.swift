@@ -1164,6 +1164,20 @@ class TestBigString: CollectionTestCase {
     expectEqual(s3.base, "Foo🇭🇺🇸🇨🇦🇺🇸🇨\u{1f1e6}bar")
   }
 
+  func test_unicodeScalars_index_before_unaligned() {
+    // Every scalar is two UTF-8 code units long, so every chunk starts with
+    // one, and every odd UTF-8 offset is inside a scalar.
+    let flat = String(repeating: "\u{E9}", count: 1000)
+    let big = BigString(flat)
+    withEvery("offset", in: stride(from: 3, to: flat.utf8.count, by: 2)) { offset in
+      let i = big.utf8.index(big.startIndex, offsetBy: offset)
+      let j = big.unicodeScalars.index(before: i)
+      expectEqual(big.utf8.distance(from: big.startIndex, to: j), offset - 3)
+      let k = big.unicodeScalars.index(i, offsetBy: -1)
+      expectEqual(k, j)
+    }
+  }
+
   func test_unicodeScalars_mutations() {
     let b1: BigString = "Foo👩👧bar" // WOMAN, GIRL
     var s1 = b1.prefix(4)
