@@ -1608,7 +1608,7 @@ class TreeDictionaryTests: CollectionTestCase {
 
             expected1.merge(expected2, uniquingKeysWith: combine)
 
-            withHiddenCopies(if: isShared, of: &expected1) { expected1 in
+            withHiddenCopies(if: isShared, of: &actual1) { actual1 in
               actual1.merge(actual2, uniquingKeysWith: combine)
               expectEqualDictionaries(actual1, expected1)
             }
