@@ -64,6 +64,10 @@ extension Rope._Node {
     var isAtEnd = r.pathIsAtEnd
     if r.needsFixing {
       let prepended = fixDeficiency(on: &path)
+      if isAtEnd, !prepended, h > 1 {
+        path[h - 1] += 1
+        path.clear(below: h - 1)
+      }
       isAtEnd = isAtEnd && prepended
     }
     if isAtEnd, path[h] < childCount - 1 {
@@ -134,6 +138,10 @@ extension Rope._Node {
     var isAtEnd = r.pathIsAtEnd
     if r.needsFixing {
       let prepended = fixDeficiency(on: &path)
+      if isAtEnd, !prepended, h > 1 {
+        path[h - 1] += 1
+        path.clear(below: h - 1)
+      }
       isAtEnd = isAtEnd && prepended
     }
     if isAtEnd, path[h] < childCount - 1 {
