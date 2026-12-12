@@ -282,6 +282,36 @@ final class SortedDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_modifyValue_forKey_default_throwing() {
+    // A throwing `body` must leave the dictionary as it was.
+    // (https://github.com/apple/swift-collections/issues/898)
+    struct Boom: Error {}
+
+    withEvery("count", in: 0 ..< 30) { count in
+      withEvery("isShared", in: [false, true]) { isShared in
+        withEvery("key", in: -1 ... count) { key in
+          var d = SortedDictionary(keysWithValues: (0 ..< count).map { ($0, 100 + $0) })
+          withHiddenCopies(if: isShared, of: &d) { d in
+            do {
+              try d.modifyValue(forKey: key, default: -1) { value in
+                value = -2
+                throw Boom()
+              }
+              expectTrue(false, "modifyValue should have thrown")
+            } catch {
+              expectTrue(error is Boom)
+            }
+            expectEqual(d.count, count)
+            expectEqualElements(d.keys, Array(0 ..< count))
+            if key < 0 || key >= count {
+              expectNil(d[key])
+            }
+          }
+        }
+      }
+    }
+  }
+
   func test_repeatedRemoveAtIndex() {
     // Removing by index has to keep rebalancing the tree, or a leaf eventually
     // runs out of elements. (https://github.com/apple/swift-collections/issues/809)

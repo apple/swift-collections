@@ -34,6 +34,7 @@ extension SortedDictionary {
     }
     
     _modify {
+      self._root.invalidateIndices()
       var (cursor, found) = unsafe self._root.takeCursor(forKey: key)
 
       var value: Value?
@@ -101,6 +102,7 @@ extension SortedDictionary {
     }
     
     _modify {
+      self._root.invalidateIndices()
       var (cursor, found) = unsafe self._root.takeCursor(forKey: key)
 
       var value: Value
