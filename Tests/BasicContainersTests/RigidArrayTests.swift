@@ -320,13 +320,15 @@ class RigidArrayTests: CollectionTestCase {
   func test_nextSpan_after_maxCount() {
     withSomeArrayLayouts("layout", ofCapacities: [0, 10, 100]) { layout in
       withLifetimeTracking { tracker in
-        let a = tracker.rigidArray(layout: layout)
-        let whole = a.span
         withEvery("i", in: 0 ... layout.count) { i in
           withEvery(
             "maxCount",
             in: ([1, 2, layout.count / 2, layout.count, Int.max] as Set).filter { $0 > 0 }
           ) { maxCount in
+            // Note: `a` is created here rather than captured from an outer
+            // scope to work around rdar://194646603.
+            let a = tracker.rigidArray(layout: layout)
+            let whole = a.span
             let expected = i + Swift.min(maxCount, layout.count - i)
 
             var j = i
@@ -425,14 +427,19 @@ class RigidArrayTests: CollectionTestCase {
                 expected = Swift.max(limit, expected)
               }
 
-              var j = i
-              let span = a.previousSpan(before: &j, maxCount: maxCount, limitedBy: limit)
-              expectEqual(j, expected)
-              if expected == i {
-                expectTrue(span.isEmpty)
-              } else {
-                expectTrue(span.isIdentical(to: whole.extracting(expected ..< i)))
+              // Note: `a` is passed through a `borrowing` parameter here to
+              // work around rdar://194646603.
+              func check(_ a: borrowing RigidArray<LifetimeTracked<Int>>) {
+                var j = i
+                let span = a.previousSpan(before: &j, maxCount: maxCount, limitedBy: limit)
+                expectEqual(j, expected)
+                if expected == i {
+                  expectTrue(span.isEmpty)
+                } else {
+                  expectTrue(span.isIdentical(to: whole.extracting(expected ..< i)))
+                }
               }
+              check(a)
             }
           }
         }

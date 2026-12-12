@@ -57,12 +57,13 @@ final class Container_Algorithms_Tests: CollectionTestCase {
   func test_skip_RigidArray_slices() {
     let count = 10
     withLifetimeTracking { tracker in
-      let items = MinimalBidirectionalContainer(
-        RigidArray(copying: tracker.instances(for: 0 ..< count))
-      )
-
       withEveryRange("subrange", in: 0 ..< count) { subrange in
         withEvery("maximumOffset", in: 0 ... count + 2) { maximumOffset in
+          // Note: `items` is created here rather than captured from an outer
+          // scope to work around rdar://194646603.
+          let items = MinimalBidirectionalContainer(
+            RigidArray(copying: tracker.instances(for: 0 ..< count))
+          )
           var iterator = items.makeBorrowingIterator(
             from: subrange.lowerBound,
             to: subrange.upperBound
@@ -86,8 +87,9 @@ final class Container_Algorithms_Tests: CollectionTestCase {
     // FIXME: Add a specialized `filter` on Span.BorrowingIterator.
     withEvery("count", in: [0, 1, 5, 10, 20]) { count in
       withLifetimeTracking { tracker in
-        let items = tracker.rigidArray(layout: ArrayLayout(capacity: count, count: count))
         withEveryRange("subrange", in: 0 ..< count) { subrange in
+          // rdar://194646603
+          let items = tracker.rigidArray(layout: ArrayLayout(capacity: count, count: count))
           let runs = items.makeBorrowingIterator(in: subrange).filter {
             !$0.payload.isMultiple(of: 3)
           }
@@ -103,8 +105,9 @@ final class Container_Algorithms_Tests: CollectionTestCase {
     // Note: this dispatches to Iterable.filter, not ContainerIterator.filter.
     withEveryFullDeque("layout", ofCapacities: [0, 1, 5, 10, 20]) { layout in
       withLifetimeTracking { tracker in
-        let items = RigidDeque(layout: layout) { tracker.instance(for: $0) }
         withEveryRange("subrange", in: 0 ..< layout.count) { subrange in
+          // rdar://194646603
+          let items = RigidDeque(layout: layout) { tracker.instance(for: $0) }
           let runs = items.makeBorrowingIterator(in: subrange).filter {
             !$0.payload.isMultiple(of: 3)
           }

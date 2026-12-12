@@ -609,12 +609,14 @@ final class RigidDequeTests: CollectionTestCase {
   @available(SwiftStdlib 6.4, *)
   func test_nextSpan_after_maxCount() {
     withEveryDeque("layout", ofCapacities: [0, 1, 2, 3, 5, 10]) { layout in
-      let d = RigidDeque(layout: layout)
       withEvery("i", in: 0 ... layout.count) { i in
         withEvery(
           "maxCount",
           in: ([1, 2, layout.count / 2, layout.count, Int.max] as Set).filter { $0 > 0 }
         ) { maxCount in
+          // Note: `d` is created here rather than captured from an outer
+          // scope to work around rdar://194646603.
+          let d = RigidDeque(layout: layout)
           var expected = i + Swift.min(maxCount, layout.count - i)
           if let w = layout.wrapIndex, i < w, expected >= w {
             expected = w
