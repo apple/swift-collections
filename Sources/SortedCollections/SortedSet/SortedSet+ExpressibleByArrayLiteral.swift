@@ -17,7 +17,7 @@ extension SortedSet: ExpressibleByArrayLiteral {
   /// Creates a new sorted set from the contents of an array literal.
   ///
   /// Duplicate elements in the literal are allowed, but the resulting
-  /// set will only contain the last occurrence of each.
+  /// set will only contain the first occurrence of each.
   ///
   /// Do not call this initializer directly. It is used by the compiler when
   /// you use an array literal. Instead, create a new set using an array

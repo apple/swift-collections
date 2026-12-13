@@ -294,6 +294,48 @@ final class SortedDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_assigningEqualKey_keepsExistingKey() {
+    // Keys that compare equal but are distinguishable by their tag.
+    struct Key: Comparable {
+      var value: Int
+      var tag: Int
+
+      static func == (left: Self, right: Self) -> Bool {
+        left.value == right.value
+      }
+
+      static func < (left: Self, right: Self) -> Bool {
+        left.value < right.value
+      }
+    }
+
+    let operations = [
+      "subscript(_:)", "subscript(_:default:)", "updateValue(_:forKey:)",
+    ]
+    withEvery("count", in: [1, 2, 4, 8, 16, 32, 64]) { count in
+      withEvery("offset", in: 0 ..< count) { offset in
+        withEvery("operation", in: operations) { operation in
+          var d = SortedDictionary(
+            keysWithValues: (0 ..< count).map { (Key(value: $0, tag: 0), $0) })
+          let key = Key(value: offset, tag: 1)
+          switch operation {
+          case "subscript(_:)":
+            d[key] = -1
+          case "subscript(_:default:)":
+            d[key, default: 0] = -1
+          default:
+            expectEqual(d.updateValue(-1, forKey: key), offset)
+          }
+          expectEqual(d.count, count)
+          // Like `Dictionary`, keep the existing key and replace the value.
+          let element = d[d.index(d.startIndex, offsetBy: offset)]
+          expectEqual(element.key.tag, 0)
+          expectEqual(element.value, -1)
+        }
+      }
+    }
+  }
+
   func test_modifyValue_forKey_default_closure_update() {
     withEvery("count", in: 0 ..< 30) { count in
       withEvery("offset", in: 0 ..< count) { offset in
