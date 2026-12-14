@@ -426,6 +426,15 @@ class TestRope: CollectionTestCase {
     expectEqual(rope.summary, .zero)
   }
 
+  func test_remove_at_inout_index_until_end() {
+    var rope = Rope<Chunk>((0 ..< 37).map { Chunk(length: 1, value: $0) })
+    var index = rope.index(rope.startIndex, offsetBy: 11)
+    while index < rope.endIndex {
+      rope.remove(at: &index)
+    }
+    expectEqual(rope.map { $0.value }, Array(0 ..< 11))
+  }
+
   func test_remove_at_position() {
     let c = 1000
     let ref = (0 ..< c).map {
