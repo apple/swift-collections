@@ -140,205 +140,229 @@ extension SmallArray where Element: ~Copyable {
   }
 }
 
-// @available(SwiftStdlib 6.4, *)
-// extension SmallArray where Element: ~Copyable {
-//   /// Moves the elements of a fully initialized buffer into this array,
-//   /// starting at the specified position, and leaving the buffer
-//   /// uninitialized.
-//   ///
-//   /// If the array does not have sufficient capacity to hold all elements,
-//   /// then this reallocates storage to extend its capacity, using a geometric
-//   /// growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - items: A fully initialized buffer whose contents to move into
-//   ///        the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `items.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     moving items: UnsafeMutableBufferPointer<Element>,
-//     at index: Int
-//   ) {
-//     // FIXME: Avoid moving the subsequent elements twice.
-//     _ensureFreeCapacity(items.count)
-//     _storage.insert(moving: items, at: index)
-//   }
+@available(SwiftStdlib 6.4, *)
+extension SmallArray where Element: ~Copyable {
+  /// Moves the elements of a fully initialized buffer into this array,
+  /// starting at the specified position, and leaving the buffer
+  /// uninitialized.
+  ///
+  /// If the array does not have sufficient capacity to hold all elements,
+  /// then this reallocates storage to extend its capacity, using a geometric
+  /// growth rate.
+  ///
+  /// - Parameters:
+  ///    - items: A fully initialized buffer whose contents to move into
+  ///        the array.
+  ///
+  /// - Complexity: O(`self.count` + `items.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    moving items: UnsafeMutableBufferPointer<Element>,
+    at index: Int
+  ) {
+    switch consume self {
+    case .small(var s):
+      if s.freeCapacity >= items.count {
+        s.insert(moving: items, at: index)
+        self = .small(s)
+        return
+      }
 
-//   /// Moves the elements of an output span into this array,
-//   /// starting at the specified position, and leaving the span empty.
-//   ///
-//   /// All existing elements at or following the specified position are moved to
-//   /// make room for the new items.
-//   ///
-//   /// If the array does not have sufficient capacity to hold the new elements,
-//   /// then this reallocates storage to extend its capacity, using a geometric
-//   /// growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - items: An output span whose contents to move into
-//   ///        the array.
-//   ///    - index: The position at which to insert the new items.
-//   ///       `index` must be a valid index in the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `items.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     moving items: inout OutputSpan<Element>,
-//     at index: Int
-//   ) {
-//     // FIXME: Remove when OutputSpan starts conforming to RangeReplaceableContainer
-//     _ensureFreeCapacity(items.count)
-//     _storage.insert(moving: &items, at: index)
-//   }
+      var l = s._spill(adding: items.count)
+      fallthrough
 
-//   /// Inserts the elements of a given array into the given position in this
-//   /// array by moving them between the containers. On return, the input array
-//   /// becomes empty, but it is not destroyed, and it preserves its original
-//   /// storage capacity.
-//   ///
-//   /// If the array does not have sufficient capacity to hold all elements,
-//   /// then this reallocates storage to extend its capacity, using a geometric
-//   /// growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - items: An array whose contents to move into `self`.
-//   ///    - index: The position in `self` at which to insert the new items.
-//   ///
-//   /// - Complexity: O(`self.count` + `items.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     moving items: inout RigidArray<Element>,
-//     at index: Int
-//   ) {
-//     // FIXME: Avoid moving the subsequent elements twice.
-//     _ensureFreeCapacity(items.count)
-//     _storage.insert(moving: &items, at: index)
-//   }
-// }
+    case .large(var l):
+      l.insert(moving: items, at: index)
+      self = .large(l)
+    }
+  }
 
-// @available(SwiftStdlib 6.4, *)
-// extension SmallArray where Element: Copyable {
-//   /// Copies the elements of a fully initialized buffer pointer into this
-//   /// array at the specified position.
-//   ///
-//   /// The new elements are inserted before the element currently at the
-//   /// specified index. If you pass the array's `endIndex` as the `index`
-//   /// parameter, then the new elements are appended to the end of the array.
-//   ///
-//   /// All existing elements at or following the specified position are moved to
-//   /// make room for the new item.
-//   ///
-//   /// If the array does not have sufficient capacity to hold enough elements,
-//   /// then this reallocates the array's storage to extend its capacity, using a
-//   /// geometric growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - newElements: The new elements to insert into the array. The buffer
-//   ///       must be fully initialized.
-//   ///    - index: The position at which to insert the new elements. It must be
-//   ///       a valid index of the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `newElements.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     copying newElements: UnsafeBufferPointer<Element>, at index: Int
-//   ) {
-//     // FIXME: Avoid moving the subsequent elements twice.
-//     _ensureFreeCapacity(newElements.count)
-//     unsafe _storage.insert(copying: newElements, at: index)
-//   }
+  /// Moves the elements of an output span into this array,
+  /// starting at the specified position, and leaving the span empty.
+  ///
+  /// All existing elements at or following the specified position are moved to
+  /// make room for the new items.
+  ///
+  /// If the array does not have sufficient capacity to hold the new elements,
+  /// then this reallocates storage to extend its capacity, using a geometric
+  /// growth rate.
+  ///
+  /// - Parameters:
+  ///    - items: An output span whose contents to move into
+  ///        the array.
+  ///    - index: The position at which to insert the new items.
+  ///       `index` must be a valid index in the array.
+  ///
+  /// - Complexity: O(`self.count` + `items.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    moving items: inout OutputSpan<Element>,
+    at index: Int
+  ) {
+    items.withUnsafeMutableBufferPointer { buffer, count in
+      let source = buffer._extracting(first: count)
+      unsafe insert(moving: source, at: index)
+      count = 0
+    }
+  }
+}
 
-//   /// Copies the elements of a fully initialized buffer pointer into this
-//   /// array at the specified position.
-//   ///
-//   /// The new elements are inserted before the element currently at the
-//   /// specified index. If you pass the array's `endIndex` as the `index`
-//   /// parameter, then the new elements are appended to the end of the array.
-//   ///
-//   /// All existing elements at or following the specified position are moved to
-//   /// make room for the new item.
-//   ///
-//   /// If the array does not have sufficient capacity to hold enough elements,
-//   /// then this reallocates the array's storage to extend its capacity, using a
-//   /// geometric growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - newElements: The new elements to insert into the array. The buffer
-//   ///       must be fully initialized.
-//   ///    - index: The position at which to insert the new elements. It must be
-//   ///       a valid index of the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `newElements.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     copying newElements: UnsafeMutableBufferPointer<Element>,
-//     at index: Int
-//   ) {
-//     unsafe self.insert(copying: UnsafeBufferPointer(newElements), at: index)
-//   }
+@available(SwiftStdlib 6.4, *)
+extension SmallArray where Element: Copyable {
+  /// Copies the elements of a fully initialized buffer pointer into this
+  /// array at the specified position.
+  ///
+  /// The new elements are inserted before the element currently at the
+  /// specified index. If you pass the array's `endIndex` as the `index`
+  /// parameter, then the new elements are appended to the end of the array.
+  ///
+  /// All existing elements at or following the specified position are moved to
+  /// make room for the new item.
+  ///
+  /// If the array does not have sufficient capacity to hold enough elements,
+  /// then this reallocates the array's storage to extend its capacity, using a
+  /// geometric growth rate.
+  ///
+  /// - Parameters:
+  ///    - newElements: The new elements to insert into the array. The buffer
+  ///       must be fully initialized.
+  ///    - index: The position at which to insert the new elements. It must be
+  ///       a valid index of the array.
+  ///
+  /// - Complexity: O(`self.count` + `newElements.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    copying newElements: UnsafeBufferPointer<Element>,
+    at index: Int
+  ) {
+    switch consume self {
+    case .small(var s):
+      if s.freeCapacity >= newElements.count {
+        s.insert(copying: newElements, at: index)
+        self = .small(s)
+        return
+      }
 
-//   /// Copies the elements of a span into this array at the specified position.
-//   ///
-//   /// The new elements are inserted before the element currently at the
-//   /// specified index. If you pass the array's `endIndex` as the `index`
-//   /// parameter, then the new elements are appended to the end of the array.
-//   ///
-//   /// All existing elements at or following the specified position are moved to
-//   /// make room for the new item.
-//   ///
-//   /// If the array does not have sufficient capacity to hold enough elements,
-//   /// then this reallocates the array's storage to extend its capacity, using a
-//   /// geometric growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - newElements: The new elements to insert into the array.
-//   ///    - index: The position at which to insert the new elements. It must be
-//   ///        a valid index of the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `newElements.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     copying newElements: Span<Element>, at index: Int
-//   ) {
-//     // FIXME: Avoid moving the subsequent elements twice.
-//     _ensureFreeCapacity(newElements.count)
-//     _storage.insert(copying: newElements, at: index)
-//   }
+      var l = s._spill(adding: newElements.count)
+      fallthrough
 
-//   /// Copies the elements of a collection into this array at the specified
-//   /// position.
-//   ///
-//   /// The new elements are inserted before the element currently at the
-//   /// specified index. If you pass the array's `endIndex` as the `index`
-//   /// parameter, then the new elements are appended to the end of the array.
-//   ///
-//   /// All existing elements at or following the specified position are moved
-//   /// to make room for the new item.
-//   ///
-//   /// If the array does not have sufficient capacity to hold enough elements,
-//   /// then this reallocates the array's storage to extend its capacity, using a
-//   /// geometric growth rate.
-//   ///
-//   /// - Parameters:
-//   ///    - newElements: The new elements to insert into the array.
-//   ///    - index: The position at which to insert the new elements. It must be
-//   ///        a valid index of the array.
-//   ///
-//   /// - Complexity: O(`self.count` + `newElements.count`)
-//   @available(SwiftStdlib 6.4, *)
-//   public mutating func insert(
-//     copying newElements: some Collection<Element>, at index: Int
-//   ) {
-//     // FIXME: Remove this -- RangeReplaceContainer already has this algorithm.
-//     // (Note that this would be source breaking while RRC lives in the separate
-//     // ContainersPreview module.)
-//     // FIXME: Avoid moving the subsequent elements twice.
-//     let newCount = newElements.count
-//     _ensureFreeCapacity(newCount)
-//     _storage._insertCollection(
-//       addingCount: newCount, copying: newElements, at: index)
-//   }
-// }
+    case .large(var l):
+      l.insert(copying: newElements, at: index)
+      self = .large(l)
+    }
+  }
+
+  /// Copies the elements of a fully initialized buffer pointer into this
+  /// array at the specified position.
+  ///
+  /// The new elements are inserted before the element currently at the
+  /// specified index. If you pass the array's `endIndex` as the `index`
+  /// parameter, then the new elements are appended to the end of the array.
+  ///
+  /// All existing elements at or following the specified position are moved to
+  /// make room for the new item.
+  ///
+  /// If the array does not have sufficient capacity to hold enough elements,
+  /// then this reallocates the array's storage to extend its capacity, using a
+  /// geometric growth rate.
+  ///
+  /// - Parameters:
+  ///    - newElements: The new elements to insert into the array. The buffer
+  ///       must be fully initialized.
+  ///    - index: The position at which to insert the new elements. It must be
+  ///       a valid index of the array.
+  ///
+  /// - Complexity: O(`self.count` + `newElements.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    copying newElements: UnsafeMutableBufferPointer<Element>,
+    at index: Int
+  ) {
+    unsafe insert(copying: UnsafeBufferPointer(newElements), at: index)
+  }
+
+  /// Copies the elements of a span into this array at the specified position.
+  ///
+  /// The new elements are inserted before the element currently at the
+  /// specified index. If you pass the array's `endIndex` as the `index`
+  /// parameter, then the new elements are appended to the end of the array.
+  ///
+  /// All existing elements at or following the specified position are moved to
+  /// make room for the new item.
+  ///
+  /// If the array does not have sufficient capacity to hold enough elements,
+  /// then this reallocates the array's storage to extend its capacity, using a
+  /// geometric growth rate.
+  ///
+  /// - Parameters:
+  ///    - newElements: The new elements to insert into the array.
+  ///    - index: The position at which to insert the new elements. It must be
+  ///        a valid index of the array.
+  ///
+  /// - Complexity: O(`self.count` + `newElements.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    copying newElements: Span<Element>,
+    at index: Int
+  ) {
+    newElements.withUnsafeBufferPointer {
+      unsafe insert(copying: $0, at: index)
+    }
+  }
+
+  /// Copies the elements of a collection into this array at the specified
+  /// position.
+  ///
+  /// The new elements are inserted before the element currently at the
+  /// specified index. If you pass the array's `endIndex` as the `index`
+  /// parameter, then the new elements are appended to the end of the array.
+  ///
+  /// All existing elements at or following the specified position are moved
+  /// to make room for the new item.
+  ///
+  /// If the array does not have sufficient capacity to hold enough elements,
+  /// then this reallocates the array's storage to extend its capacity, using a
+  /// geometric growth rate.
+  ///
+  /// - Parameters:
+  ///    - newElements: The new elements to insert into the array.
+  ///    - index: The position at which to insert the new elements. It must be
+  ///        a valid index of the array.
+  ///
+  /// - Complexity: O(`self.count` + `newElements.count`)
+  @available(SwiftStdlib 6.4, *)
+  @export(implementation)
+  public mutating func insert(
+    copying newElements: some Collection<Element>,
+    at index: Int
+  ) {
+    // FIXME: Remove this -- RangeReplaceContainer already has this algorithm.
+    // (Note that this would be source breaking while RRC lives in the separate
+    // ContainersPreview module.)
+    // FIXME: Avoid moving the subsequent elements twice.
+
+    switch consume self {
+    case .small(var s):
+      let c = newElements.count
+      if s.freeCapacity >= c {
+        s.insert(copying: newElements, at: index)
+        self = .small(s)
+        return
+      }
+
+      var l = s._spill(adding: c)
+      fallthrough
+
+    case .large(var l):
+      l.insert(copying: newElements, at: index)
+      self = .large(l)
+    }
+  }
+}
 
 #endif

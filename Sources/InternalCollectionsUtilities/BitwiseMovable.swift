@@ -36,12 +36,12 @@ extension Int128: BitwiseMovable {}
 @available(SwiftStdlib 6.0, *)
 extension UInt128: BitwiseMovable {}
 
-extension UnsafePointer: BitwiseMovable {}
-extension UnsafeMutablePointer: BitwiseMovable {}
+extension UnsafePointer: BitwiseMovable where Pointee: ~Copyable {}
+extension UnsafeMutablePointer: BitwiseMovable where Pointee: ~Copyable {}
 extension UnsafeRawPointer: BitwiseMovable {}
 extension UnsafeMutableRawPointer: BitwiseMovable {}
-extension UnsafeBufferPointer: BitwiseMovable {}
-extension UnsafeMutableBufferPointer: BitwiseMovable {}
+extension UnsafeBufferPointer: BitwiseMovable where Pointee: ~Copyable {}
+extension UnsafeMutableBufferPointer: BitwiseMovable where Pointee: ~Copyable {}
 extension UnsafeRawBufferPointer: BitwiseMovable {}
 extension UnsafeMutableRawBufferPointer: BitwiseMovable {}
 
