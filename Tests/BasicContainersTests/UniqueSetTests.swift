@@ -176,6 +176,15 @@ class UniqueSetTests: CollectionTestCase {
       }
     }
   }
+
+  @available(SwiftStdlib 6.4, *)
+  func test_borrowing_iterator_from_endIndex() {
+    withEvery("count", in: [0, 1, 10, 28, 29, 100, 1000]) { count in
+      let s = UniqueSet(copying: 0 ..< count)
+      var it = s.makeBorrowingIterator(from: s.endIndex, to: s.endIndex)
+      expectTrue(it.nextSpan().isEmpty)
+    }
+  }
 #endif
 
   func test_iteration_indexAfter() {
