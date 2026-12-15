@@ -682,6 +682,89 @@ final class SortedDictionaryTests: CollectionTestCase {
       }
     }
   }
+
+  func test_Encodable() throws {
+    let d1: SortedDictionary<Int, Int> = [:]
+    let v1: MinimalEncoder.Value = .array([])
+    expectEqual(try MinimalEncoder.encode(d1), v1)
+
+    let d2: SortedDictionary<Int, Int> = [2: 3, 0: 1]
+    let v2: MinimalEncoder.Value =
+      .array([.int(0), .int(1), .int(2), .int(3)])
+    expectEqual(try MinimalEncoder.encode(d2), v2)
+
+    let d3 = SortedDictionary(
+      keysWithValues: (0 ..< 100).map { ($0, 100 * $0) })
+    let v3: MinimalEncoder.Value =
+      .array((0 ..< 100).flatMap { [.int($0), .int(100 * $0)] })
+    expectEqual(try MinimalEncoder.encode(d3), v3)
+  }
+
+  /// A type that can be encoded but not decoded.
+  struct EncodableOnly: Comparable, Encodable {
+    var value: Int
+
+    static func < (left: Self, right: Self) -> Bool {
+      left.value < right.value
+    }
+
+    func encode(to encoder: Encoder) throws {
+      var container = encoder.singleValueContainer()
+      try container.encode(value)
+    }
+  }
+
+  func test_Encodable_withoutDecodable() throws {
+    let d = SortedDictionary(
+      keysWithValues: (0 ..< 100).map {
+        (EncodableOnly(value: $0), EncodableOnly(value: 100 * $0))
+      })
+    let v: MinimalEncoder.Value =
+      .array((0 ..< 100).flatMap { [.int($0), .int(100 * $0)] })
+    expectEqual(try MinimalEncoder.encode(d), v)
+  }
+
+  func test_Decodable() throws {
+    typealias SD = SortedDictionary<Int, Int>
+    let d1: SD = [:]
+    let v1: MinimalEncoder.Value = .array([])
+    expectEqual(try MinimalDecoder.decode(v1, as: SD.self), d1)
+
+    let d2: SD = [0: 1, 2: 3]
+    let v2: MinimalEncoder.Value =
+      .array([.int(0), .int(1), .int(2), .int(3)])
+    expectEqual(try MinimalDecoder.decode(v2, as: SD.self), d2)
+
+    let d3 = SortedDictionary(
+      keysWithValues: (0 ..< 100).map { ($0, 100 * $0) })
+    let v3: MinimalEncoder.Value =
+      .array((0 ..< 100).flatMap { [.int($0), .int(100 * $0)] })
+    expectEqual(try MinimalDecoder.decode(v3, as: SD.self), d3)
+
+    let v4: MinimalEncoder.Value = .array([.int(0), .int(1), .int(2)])
+    expectThrows(try MinimalDecoder.decode(v4, as: SD.self)) { error in
+      guard case DecodingError.dataCorrupted(let context) = error else {
+        expectFailure("Unexpected error \(error)")
+        return
+      }
+      expectEqual(
+        context.debugDescription,
+        "Unkeyed container reached end before value in key-value pair")
+    }
+
+    // Keys that repeat or go down are rejected.
+    try withEvery("key", in: [0, 1]) { key in
+      let v: MinimalEncoder.Value =
+        .array([.int(1), .int(1), .int(key), .int(2)])
+      expectThrows(try MinimalDecoder.decode(v, as: SD.self)) { error in
+        guard case DecodingError.dataCorrupted(let context) = error else {
+          expectFailure("Unexpected error \(error)")
+          return
+        }
+        expectEqual(context.debugDescription, "Decoded elements out of order")
+      }
+    }
+  }
 }
 
 #endif

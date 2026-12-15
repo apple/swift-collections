@@ -14,7 +14,7 @@
 #if UnstableSortedCollections
 
 #if !$Embedded
-extension SortedDictionary: Encodable where Key: Codable, Value: Codable {
+extension SortedDictionary: Encodable where Key: Encodable, Value: Encodable {
   /// Encodes the contents of this dictionary into the given encoder.
   ///
   /// The dictionary's contents are encoded as alternating key-value pairs in
