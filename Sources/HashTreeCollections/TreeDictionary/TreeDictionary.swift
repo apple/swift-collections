@@ -76,7 +76,7 @@ public struct TreeDictionary<Key: Hashable, Value> {
   var _root: _Node
 
   /// The version number of this instance, used for quick index validation.
-  /// This is initialized to a (very weakly) random value and it gets
+  /// This is initialized to a random value and it gets
   /// incremented on every mutation that needs to invalidate indices.
   @usableFromInline
   var _version: UInt

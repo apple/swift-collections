@@ -43,5 +43,54 @@ struct IndexInvalidationCrashTests {
       _ = s[i] // Traps with "Invalid index"
     }
   }
+
+  @Test("Set operations that change nothing don't revive invalid indices")
+  func setOperations() async {
+    await #expect(processExitsWith: .failure) {
+      var s = TreeSet<RawCollider>()
+        .union([RawCollider(1), RawCollider(0x20), RawCollider(0x40)])
+      let i = s.firstIndex(of: RawCollider(1))!
+      s.insert(RawCollider(0x60))
+      s.formUnion([] as [RawCollider])
+      _ = s[i] // Traps with "Invalid index"
+    }
+    await #expect(processExitsWith: .failure) {
+      var s = TreeSet<RawCollider>()
+        .union([RawCollider(1), RawCollider(0x20), RawCollider(0x40)])
+      let i = s.firstIndex(of: RawCollider(1))!
+      s.insert(RawCollider(0x60))
+      s.subtract([] as [RawCollider])
+      _ = s[i] // Traps with "Invalid index"
+    }
+    await #expect(processExitsWith: .failure) {
+      var s = TreeSet<RawCollider>()
+        .union([RawCollider(1), RawCollider(0x20), RawCollider(0x40)])
+      let i = s.firstIndex(of: RawCollider(1))!
+      s.insert(RawCollider(0x60))
+      s.formSymmetricDifference([] as Set<RawCollider>)
+      _ = s[i] // Traps with "Invalid index"
+    }
+    await #expect(processExitsWith: .failure) {
+      var s = TreeSet<RawCollider>()
+        .union(TreeSet([RawCollider(1), RawCollider(0x20), RawCollider(0x40)]))
+      let i = s.firstIndex(of: RawCollider(1))!
+      s.insert(RawCollider(0x60))
+      s = TreeSet().union(s)
+      _ = s[i] // Traps with "Invalid index"
+    }
+  }
+
+  @Test("Indices don't carry over to a new tree at the same address")
+  func reusedRootAddress() async {
+    await #expect(processExitsWith: .failure) {
+      var d: TreeDictionary = [
+        RawCollider(1): 1, RawCollider(0x20): 2, RawCollider(0x40): 3,
+      ]
+      let i = d.index(forKey: RawCollider(1))!
+      d = [:]
+      d = [RawCollider(2): 1, RawCollider(0x21): 2, RawCollider(0x41): 3]
+      _ = d[i] // Traps with "Invalid index"
+    }
+  }
 }
 #endif
