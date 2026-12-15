@@ -125,7 +125,10 @@ extension TreeSet: SetAlgebra {
     let r = unsafe _root.updateValue(.top, forKey: newMember, hash) {
       unsafe $0.initialize(to: (newMember, ()))
     }
-    if unsafe r.inserted { return nil }
+    if unsafe r.inserted {
+      _invalidateIndices()
+      return nil
+    }
     return unsafe _UnsafeHandle.update(r.leaf) {
       let p = unsafe $0.itemPtr(at: r.slot)
       let old = unsafe p.move().key

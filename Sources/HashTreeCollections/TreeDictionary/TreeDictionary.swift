@@ -475,6 +475,7 @@ extension TreeDictionary {
     with body: (inout Value) throws -> R
   ) rethrows -> R {
     defer { _fixLifetime(self) }
+    _invalidateIndices()
     let hash = _Hash(key)
     let r = unsafe _root.updateValue(.top, forKey: key, hash) {
       unsafe $0.initialize(to: (key, defaultValue()))
