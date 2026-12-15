@@ -101,5 +101,69 @@ struct IndexInvalidationCrashTests {
       _ = d[i] // Traps with "Invalid index"
     }
   }
+
+  @Test("TreeSet indices don't carry over between copies that diverged")
+  func divergingSets() async {
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.insert(RawCollider(4)) }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.remove(RawCollider(2)) }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.update(with: RawCollider(2)) }
+    }
+  }
+
+  @Test("TreeDictionary indices don't carry over between copies that diverged")
+  func divergingDictionaries() async {
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0[RawCollider(2)] = 4 }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0[RawCollider(2), default: 0] = 4 }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.updateValue(4, forKey: RawCollider(2)) }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.removeValue(forKey: RawCollider(2)) }
+    }
+    await #expect(processExitsWith: .failure) {
+      readStaleIndex { $0.merge([:] as TreeDictionary) { $1 } }
+    }
+  }
+}
+
+/// Apply `body` to two copies of a set, destroying the first before mutating
+/// the second, so that the new root can reuse its address.
+private func readStaleIndex(
+  _ body: (inout TreeSet<RawCollider>) -> Void
+) {
+  let original: TreeSet = [RawCollider(1), RawCollider(2), RawCollider(3)]
+  var a = original
+  var b = original
+  body(&a)
+  let i = a.firstIndex(of: RawCollider(1))!
+  a = []
+  body(&b)
+  _ = b[i] // Traps with "Invalid index"
+  _ = original
+}
+
+private func readStaleIndex(
+  _ body: (inout TreeDictionary<RawCollider, Int>) -> Void
+) {
+  let original: TreeDictionary = [
+    RawCollider(1): 1, RawCollider(2): 2, RawCollider(3): 3,
+  ]
+  var a = original
+  var b = original
+  body(&a)
+  let i = a.index(forKey: RawCollider(1))!
+  a = [:]
+  body(&b)
+  _ = b[i] // Traps with "Invalid index"
+  _ = original
 }
 #endif
