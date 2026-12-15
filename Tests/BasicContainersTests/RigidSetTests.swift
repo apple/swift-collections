@@ -156,6 +156,44 @@ class RigidSetTests: CollectionTestCase {
     expectEqual(calls, 1)
   }
 
+  func test_init_capacity_initializingWith_large() {
+    // The initializer gets room for every requested item in one call, like
+    // `RigidArray.append(addingCount:initializingWith:)`. It used to get spans
+    // of at most 16 items, so filling more than that trapped.
+    var calls = 0
+    let a = RigidSet<Int>(capacity: 40) { span in
+      calls += 1
+      expectEqual(span.capacity, 40)
+      for i in 0 ..< 40 { span.append(i) }
+    }
+    expectEqual(calls, 1)
+    expectEqual(a.count, 40)
+    for i in 0 ..< 40 { expectTrue(a.contains(i)) }
+    expectConsistentSet(a)
+
+    calls = 0
+    var b = RigidSet<Int>(capacity: 60)
+    b.insert(1000)
+    b.insert(addingCount: 50) { span in
+      calls += 1
+      // Duplicates of existing and new members are dropped.
+      for i in 0 ..< 25 { span.append(i) }
+      for i in 0 ..< 24 { span.append(i) }
+      span.append(1000)
+    }
+    expectEqual(calls, 1)
+    expectEqual(b.count, 26)
+    expectConsistentSet(b)
+
+    calls = 0
+    let c = UniqueSet<Int>(minimumCapacity: 100) { span in
+      calls += 1
+      for i in 0 ..< 100 { span.append(i) }
+    }
+    expectEqual(calls, 1)
+    expectEqual(c.count, 100)
+  }
+
   func test_insert_one_large() {
     withLifetimeTracking { tracker in
       var s = RigidSet<LifetimeTracked<Int>>(capacity: 20)
