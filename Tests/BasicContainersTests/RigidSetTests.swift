@@ -723,6 +723,34 @@ class RigidSetTests: CollectionTestCase {
     }
   }
 
+  func test_indices_after_removals() {
+    withEvery("count", in: [1, 10, 28, 100, 200]) { count in
+      var s = RigidSet<Int>(capacity: count)
+      for i in 0 ..< count {
+        s.insert(i)
+      }
+      withEvery("removed", in: 0 ..< count) { removed in
+        var i = s.index(of: removed)!
+        expectEqual(s.remove(removed), removed)
+        expectFalse(s._isOccupied(i._bucket))
+
+        var seen: Set<Int> = []
+        i = s.startIndex
+        while i != s.endIndex {
+          let span = s.nextSpan(after: &i)
+          guard !span.isEmpty else {
+            expectFailure("Empty span before the end")
+            break
+          }
+          for j in span.indices {
+            seen.insert(span[j])
+          }
+        }
+        expectEqual(seen, Set(removed + 1 ..< count))
+      }
+    }
+  }
+
   func test_removeAll() {
     withEvery("count", in: [0, 1, 2, 4, 10, 100, 1000]) { count in
       withLifetimeTracking { tracker in

@@ -59,7 +59,7 @@ extension _HTable.Bitmap {
   @_transparent
   @inlinable
   package func isOccupied(_ bucket: Bucket) -> Bool {
-    controlByte(at: bucket) != _HTable.emptyControlByte
+    controlByte(at: bucket) & 0x80 != 0
   }
 
   @_transparent
