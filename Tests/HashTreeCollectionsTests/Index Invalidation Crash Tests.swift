@@ -33,7 +33,7 @@ struct IndexInvalidationCrashTests {
     }
   }
 
-  @Test("TreeSet.update(with:) invalidates indices when it inserts")
+  @Test("TreeSet.update(with:) invalidates indices")
   func updateWith() async {
     await #expect(processExitsWith: .failure) {
       // 0x20, 0x40 and 0x60 share a child node.
@@ -41,6 +41,15 @@ struct IndexInvalidationCrashTests {
       let i = s.firstIndex(of: RawCollider(1))!
       s.update(with: RawCollider(0x60))
       _ = s[i] // Traps with "Invalid index"
+    }
+    await #expect(processExitsWith: .failure) {
+      let copy: TreeSet = [RawCollider(1), RawCollider(0x20), RawCollider(0x40)]
+      var s = copy
+      s.insert(RawCollider(2))
+      let i = s.firstIndex(of: RawCollider(0x20))!
+      s.update(with: RawCollider(0x20)) // Replaces the node that `i` points to
+      _ = s[i] // Traps with "Invalid index"
+      _ = copy
     }
   }
 

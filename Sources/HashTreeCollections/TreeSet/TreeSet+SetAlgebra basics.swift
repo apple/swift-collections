@@ -106,6 +106,8 @@ extension TreeSet: SetAlgebra {
   ///
   /// If `newMember` was not already a member, it gets inserted.
   ///
+  /// Calling this method invalidates all existing indices of the collection.
+  ///
   /// - Parameter newMember: An element to insert into the set.
   ///
   /// - Returns: The original member equal to `newMember` if the set already
@@ -121,14 +123,12 @@ extension TreeSet: SetAlgebra {
   @inlinable
   public mutating func update(with newMember: __owned Element) -> Element? {
     defer { _fixLifetime(self) }
+    _invalidateIndices()
     let hash = _Hash(newMember)
     let r = unsafe _root.updateValue(.top, forKey: newMember, hash) {
       unsafe $0.initialize(to: (newMember, ()))
     }
-    if unsafe r.inserted {
-      _invalidateIndices()
-      return nil
-    }
+    if unsafe r.inserted { return nil }
     return unsafe _UnsafeHandle.update(r.leaf) {
       let p = unsafe $0.itemPtr(at: r.slot)
       let old = unsafe p.move().key
