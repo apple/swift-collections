@@ -221,6 +221,223 @@ final class Iterable_Algorithms_Tests: CollectionTestCase {
     }
   }
 
+  func test_Drain_reduce() {
+    withEvery("count", in: [0, 1, 2, 7, 16]) { count in
+      withLifetimeTracking { tracker in
+        var items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+        let reduced = items.consumeAll().reduce([Int]()) { result, item in
+          var result = result
+          result.append(item.payload)
+          return result
+        }
+        expectEqual(reduced, Array(0 ..< count))
+        expectTrue(items.isEmpty)
+        expectEqual(tracker.instances, 0)
+
+        items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+        let reducedInto = items.consumeAll().reduce(into: [Int]()) {
+          $0.append($1.payload)
+        }
+        expectEqual(reducedInto, Array(0 ..< count))
+        expectTrue(items.isEmpty)
+        expectEqual(tracker.instances, 0)
+      }
+      withEvery("chunkSize", in: [1, 2, 3, 16]) { chunkSize in
+        withLifetimeTracking { tracker in
+          var drain = CustomDrain(count: count, chunkSize: chunkSize) {
+            tracker.instance(for: $0)
+          }
+          let reduced = drain.reduce([Int]()) { result, item in
+            var result = result
+            result.append(item.payload)
+            return result
+          }
+          expectEqual(reduced, Array(0 ..< count))
+          expectEqual(tracker.instances, 0)
+
+          drain = CustomDrain(count: count, chunkSize: chunkSize) {
+            tracker.instance(for: $0)
+          }
+          let reducedInto = drain.reduce(into: [Int]()) {
+            $0.append($1.payload)
+          }
+          expectEqual(reducedInto, Array(0 ..< count))
+          expectEqual(tracker.instances, 0)
+        }
+      }
+    }
+  }
+
+  func test_Drain_reduce_throwingClosure() {
+    withEvery("count", in: [1, 2, 7, 16]) { count in
+      withEvery("failAt", in: 0 ..< count) { failAt in
+        withLifetimeTracking { tracker in
+          var items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+          var seen: [Int] = []
+          do throws(TestError) {
+            _ = try items.consumeAll().reduce(0) { result, item throws(TestError) in
+              seen.append(item.payload)
+              if item.payload == failAt { throw TestError(value: failAt) }
+              return result + item.payload
+            }
+            expectFailure("reduce did not throw")
+          } catch {
+            expectEqual(error, TestError(value: failAt))
+          }
+          expectEqual(seen, Array(0 ... failAt))
+          expectTrue(items.isEmpty)
+          expectEqual(tracker.instances, 0)
+
+          items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+          seen = []
+          do throws(TestError) {
+            _ = try items.consumeAll().reduce(into: 0) { result, item throws(TestError) in
+              seen.append(item.payload)
+              if item.payload == failAt { throw TestError(value: failAt) }
+              result += item.payload
+            }
+            expectFailure("reduce(into:) did not throw")
+          } catch {
+            expectEqual(error, TestError(value: failAt))
+          }
+          expectEqual(seen, Array(0 ... failAt))
+          expectTrue(items.isEmpty)
+          expectEqual(tracker.instances, 0)
+        }
+        withEvery("chunkSize", in: [1, 2, 3, 16]) { chunkSize in
+          withLifetimeTracking { tracker in
+            var drain = CustomDrain(count: count, chunkSize: chunkSize) {
+              tracker.instance(for: $0)
+            }
+            var seen: [Int] = []
+            do throws(TestError) {
+              _ = try drain.reduce(0) { result, item throws(TestError) in
+                seen.append(item.payload)
+                if item.payload == failAt { throw TestError(value: failAt) }
+                return result + item.payload
+              }
+              expectFailure("reduce did not throw")
+            } catch {
+              expectEqual(error, TestError(value: failAt))
+            }
+            expectEqual(seen, Array(0 ... failAt))
+            expectEqual(tracker.instances, 0)
+
+            drain = CustomDrain(count: count, chunkSize: chunkSize) {
+              tracker.instance(for: $0)
+            }
+            seen = []
+            do throws(TestError) {
+              _ = try drain.reduce(into: 0) { result, item throws(TestError) in
+                seen.append(item.payload)
+                if item.payload == failAt { throw TestError(value: failAt) }
+                result += item.payload
+              }
+              expectFailure("reduce(into:) did not throw")
+            } catch {
+              expectEqual(error, TestError(value: failAt))
+            }
+            expectEqual(seen, Array(0 ... failAt))
+            expectEqual(tracker.instances, 0)
+          }
+        }
+      }
+    }
+  }
+
+  func test_Drain_map() {
+    withEvery("count", in: [0, 1, 2, 7, 16]) { count in
+      withLifetimeTracking { tracker in
+        var items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+        var mapped = items.consumeAll().map { $0.payload }
+        expectEqual(mapped.underestimatedCount, count)
+        var actual: [Int] = []
+        while let next = mapped.next() {
+          actual.append(next)
+        }
+        _ = consume mapped
+        expectEqual(actual, Array(0 ..< count))
+        expectTrue(items.isEmpty)
+        expectEqual(tracker.instances, 0)
+
+        items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+        let collected = items.consumeAll().map { $0.payload }
+          .collect(into: UniqueArray<Int>.self)
+        expectEqual(collected.count, count)
+        for i in 0 ..< collected.count {
+          expectEqual(collected[i], i)
+        }
+        expectTrue(items.isEmpty)
+        expectEqual(tracker.instances, 0)
+      }
+      withEvery("chunkSize", in: [1, 2, 3, 16]) { chunkSize in
+        withLifetimeTracking { tracker in
+          var drain = CustomDrain(count: count, chunkSize: chunkSize) {
+            tracker.instance(for: $0)
+          }
+          var mapped = drain.map { $0.payload }
+          var actual: [Int] = []
+          while let next = mapped.next() {
+            actual.append(next)
+          }
+          _ = consume mapped
+          expectEqual(actual, Array(0 ..< count))
+          expectEqual(tracker.instances, 0)
+
+          drain = CustomDrain(count: count, chunkSize: chunkSize) {
+            tracker.instance(for: $0)
+          }
+          let collected = drain.map { $0.payload }
+            .collect(into: UniqueArray<Int>.self)
+          expectEqual(collected.count, count)
+          for i in 0 ..< collected.count {
+            expectEqual(collected[i], i)
+          }
+          expectEqual(tracker.instances, 0)
+        }
+      }
+    }
+  }
+
+  func test_Drain_map_skip() {
+    withEvery("count", in: [0, 1, 2, 7, 16]) { count in
+      withEvery("skip", in: 0 ... count + 1) { skip in
+        withLifetimeTracking { tracker in
+          var items = RigidArray(copying: tracker.instances(for: 0 ..< count))
+          var mapped = items.consumeAll().map { $0.payload }
+          var n = skip
+          mapped.skip(by: &n)
+          expectEqual(n, skip - Swift.min(skip, count))
+          var actual: [Int] = []
+          while let next = mapped.next() {
+            actual.append(next)
+          }
+          _ = consume mapped
+          expectEqual(actual, Array(Swift.min(skip, count) ..< count))
+          expectTrue(items.isEmpty)
+          expectEqual(tracker.instances, 0)
+        }
+        withEvery("chunkSize", in: [1, 2, 3, 16]) { chunkSize in
+          withLifetimeTracking { tracker in
+            let drain = CustomDrain(count: count, chunkSize: chunkSize) {
+              tracker.instance(for: $0)
+            }
+            var mapped = drain.map { $0.payload }
+            var n = skip
+            mapped.skip(by: &n)
+            expectEqual(n, skip - Swift.min(skip, count))
+            var actual: [Int] = []
+            while let next = mapped.next() {
+              actual.append(next)
+            }
+            _ = consume mapped
+            expectEqual(actual, Array(Swift.min(skip, count) ..< count))
+            expectEqual(tracker.instances, 0)
+          }
+        }
+      }
+    }
+  }
 }
 
 #endif
