@@ -131,17 +131,6 @@ package struct _Node<Key: Comparable, Value> {
     }
     
     for i in 0..<elementCount {
-      if _Node.hasValues {
-        let newValue = try transform(
-          unsafe existingNode.storage.header.values?.advanced(by: i).pointee
-            ?? _Node<Key, T>.dummyValue
-        )
-        
-        unsafe storage.header.values.unsafelyUnwrapped
-          .advanced(by: i)
-          .initialize(to: newValue)
-      }
-      
       if !isLeaf {
         let oldChild = unsafe existingNode.storage.header
           .children.unsafelyUnwrapped
@@ -151,6 +140,17 @@ package struct _Node<Key: Comparable, Value> {
         unsafe storage.header.children.unsafelyUnwrapped
           .advanced(by: i)
           .initialize(to: try _Node(mappingFrom: oldChild, transform))
+      }
+      
+      if _Node.hasValues {
+        let newValue = try transform(
+          unsafe existingNode.storage.header.values?.advanced(by: i).pointee
+            ?? _Node<Key, T>.dummyValue
+        )
+        
+        unsafe storage.header.values.unsafelyUnwrapped
+          .advanced(by: i)
+          .initialize(to: newValue)
       }
     }
     

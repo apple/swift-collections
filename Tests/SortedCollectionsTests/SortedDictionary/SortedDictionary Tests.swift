@@ -419,6 +419,20 @@ final class SortedDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_mapValues_visitsValuesInOrder() {
+    withEvery("count", in: [0, 1, 2, 10, 100, 1000, 5000]) { count in
+      let d = SortedDictionary(keysWithValues: (0 ..< count).map { ($0, $0) })
+      var visited: [Int] = []
+      let mapped = d.mapValues { value -> Int in
+        visited.append(value)
+        return -value
+      }
+      expectEqualElements(visited, 0 ..< count)
+      expectEqualElements(mapped.keys, 0 ..< count)
+      expectEqualElements(mapped.values, (0 ..< count).map { -$0 })
+    }
+  }
+
   func test_repeatedRemoveAtIndex() {
     // Removing by index has to keep rebalancing the tree, or a leaf eventually
     // runs out of elements. (https://github.com/apple/swift-collections/issues/809)
