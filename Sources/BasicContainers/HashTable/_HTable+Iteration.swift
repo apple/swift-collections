@@ -113,7 +113,7 @@ extension _HTable {
         unsafe self._controlBytes = .init(bytes)
         self._bucketCount = table.bucketCount
         if bucket < end {
-          self._bits = unsafe _loadWord() & (~0 &<< bucket.bit)
+          self._bits = _loadWord() & (~0 &<< bucket.bit)
         }
       } else {
         unsafe self._controlBytes = nil
@@ -189,7 +189,7 @@ extension _HTable.BucketIterator {
       return false
     }
     if unsafe _controlBytes != nil {
-      _bits = unsafe _loadWord()
+      _bits = _loadWord()
     }
     return true
   }
@@ -206,7 +206,7 @@ extension _HTable.BucketIterator {
     }
     guard unsafe _controlBytes != nil else { return true }
     if _bucket.isOnWordBoundary {
-      _bits = unsafe _loadWord()
+      _bits = _loadWord()
     } else {
       _bits &= ~0 &<< _bucket.bit
     }
