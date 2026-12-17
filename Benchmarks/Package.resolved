@@ -1,5 +1,5 @@
 {
-  "originHash" : "9a2b454f7a6cebd15631982c3c1714e08fc1139a52c454238c9550ad3bbfe2ce",
+  "originHash" : "4b799d4e4039818b4dd15617489fa4744f3cb8e0ea997ff85cd8a9df2718a650",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -15,8 +15,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections-benchmark",
       "state" : {
-        "revision" : "69cd5b456633671456884217688afe53f87efd13",
-        "version" : "0.0.4"
+        "revision" : "87b460f9b00d1eda2778a6bddf466a49b86251b9",
+        "version" : "0.0.5"
+      }
+    },
+    {
+      "identity" : "swift-subprocess",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-subprocess",
+      "state" : {
+        "revision" : "dda3085728cb1601941269d1a0c152718ea98715",
+        "version" : "1.0.3"
       }
     },
     {
