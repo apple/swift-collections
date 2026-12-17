@@ -60,8 +60,9 @@ extension TreeSet {
     precondition(_isValid(index), "Invalid index")
     precondition(unsafe index._path.isOnItem, "Cannot get element at endIndex")
     _invalidateIndices()
-    return unsafe _UnsafeHandle.update(index._path.node) {
-      let p = unsafe $0.itemPtr(at: index._path.currentItemSlot)
+    let (leaf, slot) = unsafe _root.ensureUnique(level: .top, at: index._path)
+    return unsafe _UnsafeHandle.update(leaf) {
+      let p = unsafe $0.itemPtr(at: slot)
       var old = member
       precondition(
         unsafe member == p.pointee.key,

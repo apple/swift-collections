@@ -786,6 +786,28 @@ class TreeSetTests: CollectionTestCase {
     }
   }
 
+  func test_update_at_keeps_copies() {
+    withEverySubset("a", of: testItems) { a in
+      withEvery("offset", in: 0 ..< a.count) { offset in
+        withEvery("isRootShared", in: [false, true]) { isRootShared in
+          withLifetimeTracking { tracker in
+            let original = TreeSet(tracker.instances(for: a))
+            var copy = original
+            if !isRootShared {
+              copy.insert(tracker.instance(for: RawCollider(10, "E")))
+            }
+            let i = copy.firstIndex { $0.payload == a[offset] }!
+            let expected = copy[i]
+            let replacement = tracker.instance(for: a[offset])
+            expectIdentical(copy.update(replacement, at: i), expected)
+            expectIdentical(copy.first { $0 == replacement }, replacement)
+            expectIdentical(original.first { $0 == replacement }, expected)
+          }
+        }
+      }
+    }
+  }
+
   func test_Hashable() {
     let classes: [[TreeSet<String>]] = [
       [
