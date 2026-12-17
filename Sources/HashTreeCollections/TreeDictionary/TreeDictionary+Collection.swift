@@ -150,9 +150,17 @@ extension TreeDictionary: Collection {
     unsafe _root.isIdentical(to: i._root) && i._version == self._version
   }
 
+  /// Invalidate all indices. This must be called before mutating the tree.
   @inlinable @inline(__always)
   internal mutating func _invalidateIndices() {
-    _version &+= 1
+    _invalidateIndices(wasUnique: _root.isUnique())
+  }
+
+  /// Invalidate all indices. If the root was shared before the mutation, then
+  /// other copies may have the same version, so switch to a new random one.
+  @inlinable @inline(__always)
+  internal mutating func _invalidateIndices(wasUnique: Bool) {
+    _version = wasUnique ? _version &+ 1 : _root.initialVersionNumber
   }
 
   /// Accesses the key-value pair at the specified position.

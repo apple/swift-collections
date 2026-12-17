@@ -135,11 +135,6 @@ extension _HashNode {
 extension _HashNode {
   @inlinable
   internal var initialVersionNumber: UInt {
-    // Ideally we would simply just generate a true random number, but the
-    // memory address of the root node is a reasonable substitute.
-    // Alternatively, we could use a per-thread counter along with a thread
-    // id, or some sort of global banks of atomic integer counters.
-    let address = unsafe Unmanaged.passUnretained(raw.storage).toOpaque()
-    return UInt(bitPattern: address)
+    UInt.random(in: .min ... .max)
   }
 }

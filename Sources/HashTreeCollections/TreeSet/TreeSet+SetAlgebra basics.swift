@@ -55,9 +55,10 @@ extension TreeSet: SetAlgebra {
   ) -> (inserted: Bool, memberAfterInsert: Element) {
     defer { _fixLifetime(self) }
     let hash = _Hash(newMember)
+    let isUnique = _root.isUnique()
     let r = unsafe _root.insert(.top, (newMember, ()), hash)
     if unsafe r.inserted {
-      _invalidateIndices()
+      _invalidateIndices(wasUnique: isUnique)
       return (true, newMember)
     }
     return unsafe _UnsafeHandle.read(r.leaf) {
@@ -93,8 +94,9 @@ extension TreeSet: SetAlgebra {
   @inlinable
   public mutating func remove(_ member: Element) -> Element? {
     let hash = _Hash(member)
+    let isUnique = _root.isUnique()
     guard let r = unsafe _root.remove(.top, member, hash) else { return nil }
-    _invalidateIndices()
+    _invalidateIndices(wasUnique: isUnique)
     assert(r.remainder == nil)
     return r.removed.key
   }
@@ -105,6 +107,8 @@ extension TreeSet: SetAlgebra {
   /// `newMember` replaces the existing element.
   ///
   /// If `newMember` was not already a member, it gets inserted.
+  ///
+  /// Calling this method invalidates all existing indices of the collection.
   ///
   /// - Parameter newMember: An element to insert into the set.
   ///
@@ -121,6 +125,7 @@ extension TreeSet: SetAlgebra {
   @inlinable
   public mutating func update(with newMember: __owned Element) -> Element? {
     defer { _fixLifetime(self) }
+    _invalidateIndices()
     let hash = _Hash(newMember)
     let r = unsafe _root.updateValue(.top, forKey: newMember, hash) {
       unsafe $0.initialize(to: (newMember, ()))

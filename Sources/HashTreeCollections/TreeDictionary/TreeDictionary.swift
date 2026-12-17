@@ -76,8 +76,9 @@ public struct TreeDictionary<Key: Hashable, Value> {
   var _root: _Node
 
   /// The version number of this instance, used for quick index validation.
-  /// This is initialized to a (very weakly) random value and it gets
-  /// incremented on every mutation that needs to invalidate indices.
+  /// This is initialized to a random value, and it gets incremented (or
+  /// replaced by a new random value, if storage is shared) on every mutation
+  /// that needs to invalidate indices.
   @usableFromInline
   var _version: UInt
 
@@ -163,8 +164,8 @@ extension TreeDictionary {
     }
     set {
       if let value = newValue {
-        _updateValue(value, forKey: key)
         _invalidateIndices()
+        _updateValue(value, forKey: key)
       } else {
         removeValue(forKey: key)
       }
@@ -257,8 +258,8 @@ extension TreeDictionary {
       _root.get(.top, key, _Hash(key)) ?? defaultValue()
     }
     set {
-      _updateValue(newValue, forKey: key)
       _invalidateIndices()
+      _updateValue(newValue, forKey: key)
     }
     @inline(__always) // https://github.com/apple/swift-collections/issues/164
     _modify {
@@ -348,11 +349,11 @@ extension TreeDictionary {
     _ value: __owned Value, forKey key: Key
   ) -> Value? {
     defer { _fixLifetime(self) }
+    _invalidateIndices()
     let hash = _Hash(key)
     let r = unsafe _root.updateValue(.top, forKey: key, hash) {
       unsafe $0.initialize(to: (key, value))
     }
-    _invalidateIndices()
     if unsafe r.inserted { return nil }
     return unsafe _UnsafeHandle.update(r.leaf) {
       let p = unsafe $0.itemPtr(at: r.slot)
@@ -475,6 +476,7 @@ extension TreeDictionary {
     with body: (inout Value) throws -> R
   ) rethrows -> R {
     defer { _fixLifetime(self) }
+    _invalidateIndices()
     let hash = _Hash(key)
     let r = unsafe _root.updateValue(.top, forKey: key, hash) {
       unsafe $0.initialize(to: (key, defaultValue()))
@@ -521,8 +523,9 @@ extension TreeDictionary {
   @inlinable
   @discardableResult
   public mutating func removeValue(forKey key: Key) -> Value? {
+    let isUnique = _root.isUnique()
     guard let r = unsafe _root.remove(.top, key, _Hash(key)) else { return nil }
-    _invalidateIndices()
+    _invalidateIndices(wasUnique: isUnique)
     assert(r.remainder == nil)
     _invariantCheck()
     return r.removed.value
