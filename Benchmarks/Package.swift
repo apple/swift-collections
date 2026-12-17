@@ -69,7 +69,7 @@ let package = Package(
         .trait(name: "UnstableSortedCollections"),
       ]
     ),
-    .package(url: "https://github.com/apple/swift-collections-benchmark", from: "0.0.4"),
+    .package(url: "https://github.com/apple/swift-collections-benchmark", from: "0.0.5"),
   ],
   targets: [
     .target(
