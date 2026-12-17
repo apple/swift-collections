@@ -1650,6 +1650,55 @@ class TreeDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_merge_throwing() {
+    struct TestError: Error {}
+
+    // Have three items with the same hash.
+    let items = testItems.dropFirst() + [RawCollider(10, "ACAD")]
+    withEverySubset("a", of: items) { a in
+      let x = TreeDictionary(
+        uniqueKeysWithValues: a.map { ($0, $0.identity + 100) })
+      withEverySubset("b", of: items) { b in
+        let y = TreeDictionary(
+          uniqueKeysWithValues: b.map { ($0, $0.identity + 200) })
+        let shared = Set(a).intersection(b).count
+        withEvery("throwAt", in: 0 ..< shared) { throwAt in
+          withEvery("isShared", in: [false, true]) { isShared in
+            var z = TreeDictionary(
+              uniqueKeysWithValues: a.map { ($0, $0.identity + 100) })
+            withHiddenCopies(if: isShared, of: &z) { z in
+              var calls = 0
+              expectThrows {
+                try z.merge(y) { old, new in
+                  if calls == throwAt { throw TestError() }
+                  calls += 1
+                  return old + new
+                }
+              }
+              z._invariantCheck()
+              expectEqual(z.count, z.reduce(into: 0) { n, _ in n += 1 })
+              var combined = 0
+              for (key, value) in z {
+                switch (x[key], y[key]) {
+                case let (old?, new?):
+                  if value == old + new {
+                    combined += 1
+                  } else {
+                    expectEqual(value, old)
+                  }
+                case let (old, new):
+                  expectEqual(value, old ?? new)
+                }
+              }
+              expectEqual(combined, throwAt)
+              expectTrue(a.allSatisfy { z[$0] != nil })
+            }
+          }
+        }
+      }
+    }
+  }
+
 
   // MARK: -
 
