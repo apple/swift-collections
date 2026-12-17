@@ -136,46 +136,34 @@ extension RigidSet where Element: ~Copyable {
     precondition(newItemCount >= 0, "Cannot insert a negative number of items")
     guard newItemCount > 0 else { return }
     precondition(freeCapacity >= newItemCount, "RigidSet capacity overflow")
-    var remainder = newItemCount
-
-    // FIXME: Instead of getting temporary buffers, we could place the new
+    // The initializer is called once, with room for all `newItemCount` items,
+    // the same way `RigidArray.append(addingCount:initializingWith:)` calls it.
+    //
+    // FIXME: Instead of getting a temporary buffer, we could place the new
     // items in unoccupied buckets, then incrementally
     // rehash them into their correct location, like the stdlib does for
     // the bridging initializers for Set/Dictionary.
-    while remainder > 0 {
-      let c = Swift.min(remainder, 16)
-      try withTemporaryOutputSpan(
-        of: Element.self,
-        capacity: c
-      ) { output throws(E) in
-        defer {
-          #if UnstableContainersPreview
-          output._consumeAll { span in
-            if span.count < c {
-              remainder = 0
-            } else {
-              remainder &-= span.count
-            }
-            while let next = span.popFirst() {
-              insert(next)
-            }
+    try withTemporaryOutputSpan(
+      of: Element.self,
+      capacity: newItemCount
+    ) { output throws(E) in
+      defer {
+        #if UnstableContainersPreview
+        output._consumeAll { span in
+          while let next = span.popFirst() {
+            insert(next)
           }
-          #else
-          unsafe output.withUnsafeMutableBufferPointer { buffer, count in
-            if count < c {
-              remainder = 0
-            } else {
-              remainder &-= count
-            }
-            for i in 0 ..< count {
-              unsafe self.insert(buffer.moveElement(from: i))
-            }
-            count = 0
-          }
-          #endif
         }
-        try initializer(&output)
+        #else
+        unsafe output.withUnsafeMutableBufferPointer { buffer, count in
+          for i in 0 ..< count {
+            unsafe self.insert(buffer.moveElement(from: i))
+          }
+          count = 0
+        }
+        #endif
       }
+      try initializer(&output)
     }
   }
 }
