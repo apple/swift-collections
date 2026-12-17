@@ -20,8 +20,8 @@ extension SortedDictionary {
   /// the dictionary, or nil if the key is not found.
   ///
   /// When you assign a value for a key and that key already exists, the dictionary overwrites
-  /// the existing value. If the dictionary doesn't contain the key, the key and value are added
-  /// as a new key-value pair.
+  /// the existing value and keeps the existing key. If the dictionary doesn't contain the
+  /// key, the key and value are added as a new key-value pair.
   ///
   /// - Parameter key: The key to find in the dictionary.
   /// - Returns: The value associated with key if key is in the dictionary; otherwise, nil.
@@ -68,7 +68,7 @@ extension SortedDictionary {
     
     set {
       if let newValue = newValue {
-        self._root.updateAnyValue(newValue, forKey: key, updatingKey: true)
+        self._root.updateAnyValue(newValue, forKey: key, updatingKey: false)
       } else {
         self._root.removeAnyElement(forKey: key)
       }

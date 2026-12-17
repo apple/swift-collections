@@ -16,6 +16,9 @@
 extension SortedSet {
   /// Creates a new set from a finite sequence of items.
   ///
+  /// If the sequence contains equal elements, the new set keeps the first
+  /// occurrence of each.
+  ///
   /// - Parameter elements: The elements to use as members of the new set.
   /// - Complexity: O(`n log n`) where `n` is the number of elements
   ///   in the sequence.
@@ -24,7 +27,7 @@ extension SortedSet {
     self.init()
     
     for element in elements {
-      self._root.updateAnyValue((), forKey: element, updatingKey: true)
+      self._root.updateAnyValue((), forKey: element, updatingKey: false)
     }
   }
   

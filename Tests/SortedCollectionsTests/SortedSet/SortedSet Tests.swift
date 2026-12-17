@@ -734,6 +734,44 @@ class SortedSetTests: CollectionTestCase {
     expectEqual(oldMember?.tag, "a")
     expectEqual(set.first?.tag, "c")
   }
+
+  func test_init_equalElements_keepsFirst() {
+    // Elements that compare equal but are distinguishable by their tag.
+    struct Item: Comparable {
+      var value: Int
+      var tag: Int
+
+      static func == (left: Self, right: Self) -> Bool {
+        left.value == right.value
+      }
+
+      static func < (left: Self, right: Self) -> Bool {
+        left.value < right.value
+      }
+    }
+
+    withEvery("count", in: [1, 2, 10, 100]) { count in
+      withEvery("copies", in: [2, 3]) { copies in
+        // Every value appears `copies` times, tagged with its copy number.
+        let items: [Item] = (0 ..< copies).flatMap { copy in
+          let values = copy.isMultiple(of: 2)
+            ? Array(0 ..< count)
+            : Array((0 ..< count).reversed())
+          return values.map { Item(value: $0, tag: copy) }
+        }
+        let set = SortedSet(items)
+        expectEqual(set.count, count)
+        // Like `Set`, keep the first occurrence of each element.
+        expectEqualElements(set.map { $0.tag }, repeatElement(0, count: count))
+      }
+    }
+
+    let literal: SortedSet<Item> = [
+      Item(value: 1, tag: 0), Item(value: 0, tag: 0),
+      Item(value: 1, tag: 1), Item(value: 0, tag: 1),
+    ]
+    expectEqualElements(literal.map { $0.tag }, [0, 0])
+  }
 }
 
 extension SortedSetTests {

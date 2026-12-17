@@ -141,9 +141,9 @@ extension SortedDictionary {
   /// - Parameters:
   ///   - value: The new value to add to the dictionary.
   ///   - key: The key to associate with value. If key already exists in the
-  ///       dictionary, value replaces the existing associated value. If key
-  ///       isn't already a key of the dictionary, the `(key, value)` pair
-  ///       is added.
+  ///       dictionary, value replaces the existing associated value, and the
+  ///       dictionary keeps the existing key. If key isn't already a key of
+  ///       the dictionary, the `(key, value)` pair is added.
   /// - Returns: The value that was replaced, or nil if a new key-value
   ///     pair was added.
   /// - Complexity: O(`log n`) where `n` is the number of key-value pairs in the
@@ -151,7 +151,7 @@ extension SortedDictionary {
   @inlinable
   @discardableResult
   public mutating func updateValue(_ value: Value, forKey key: Key) -> Value? {
-    self._root.updateAnyValue(value, forKey: key, updatingKey: true)?.value
+    self._root.updateAnyValue(value, forKey: key, updatingKey: false)?.value
   }
 }
 
