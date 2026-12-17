@@ -116,6 +116,52 @@ struct Chunk: RopeElement, Equatable, CustomStringConvertible {
   }
 }
 
+struct Piece: RopeElement {
+  struct Summary: RopeSummary {
+    var count: Int
+
+    static var zero: Self { Self(count: 0) }
+    var isZero: Bool { count == 0 }
+    mutating func add(_ other: Self) { count += other.count }
+    mutating func subtract(_ other: Self) { count -= other.count }
+
+    static var maxNodeSize: Int { 4 }
+  }
+
+  struct Metric: RopeMetric {
+    func size(of summary: Summary) -> Int { summary.count }
+    func index(at offset: Int, in element: Piece) -> Int { offset }
+  }
+
+  static var minCount: Int { 3 }
+  static var maxCount: Int { 6 }
+
+  var values: [Int]
+
+  init(_ values: some Sequence<Int>) {
+    self.values = Array(values)
+  }
+
+  var summary: Summary { Summary(count: values.count) }
+  var isEmpty: Bool { values.isEmpty }
+  var isUndersized: Bool { values.count < Self.minCount }
+
+  func invariantCheck() {}
+
+  mutating func rebalance(nextNeighbor right: inout Piece) -> Bool {
+    let all = values + right.values
+    let count = all.count <= Self.maxCount ? all.count : all.count / 2
+    values = Array(all[..<count])
+    right.values = Array(all[count...])
+    return right.isEmpty
+  }
+
+  mutating func split(at index: Int) -> Piece {
+    defer { values.removeSubrange(index...) }
+    return Piece(values[index...])
+  }
+}
+
 class TestRope: CollectionTestCase {
   override func setUp() {
     super.setUp()
@@ -151,6 +197,19 @@ class TestRope: CollectionTestCase {
     expectTrue(rope.elementsEqual(ref))
   }
   
+  func test_builder_insertAfterTip() {
+    withEvery("count1", in: 1 ... Piece.maxCount) { count1 in
+      withEvery("count2", in: 1 ... Piece.maxCount) { count2 in
+        var builder = Rope<Piece>.Builder()
+        builder.insertAfterTip(Piece(count1 ..< count1 + count2))
+        builder.insertAfterTip(Piece(0 ..< count1))
+        let rope = builder.finalize()
+        rope._invariantCheck()
+        expectEqualElements(rope.flatMap { $0.values }, 0 ..< count1 + count2)
+      }
+    }
+  }
+
   func test_iteration() {
     for c in [0, 1, 2, 10, 100, 500, 1000, 10000] {
       let ref = (0 ..< c).map {
@@ -670,6 +729,27 @@ class TestRope: CollectionTestCase {
         rope.removeSubrange(i ..< j, in: Chunk.Metric())
         ref.removeSubrange(i ..< j)
         checkEqual(rope, ref)
+      }
+    }
+  }
+
+  func test_removeSubrange_after_join() {
+    withEvery("tail", in: 1 ... Piece.maxCount) { tail in
+      let count = 2 * Piece.maxCount + tail
+      var rope = Rope([
+        Piece(0 ..< Piece.maxCount),
+        Piece(Piece.maxCount ..< 2 * Piece.maxCount),
+      ])
+      rope.append(Rope([Piece(2 * Piece.maxCount ..< count)]))
+
+      withEveryRange("range", in: 0 ..< count) { range in
+        var actual = rope
+        actual.removeSubrange(range, in: Piece.Metric())
+        actual._invariantCheck()
+
+        var expected = Array(0 ..< count)
+        expected.removeSubrange(range)
+        expectEqualElements(actual.flatMap { $0.values }, expected)
       }
     }
   }

@@ -329,8 +329,8 @@ extension Rope {
     @inlinable
     mutating func _insertAfterTip(_ item: __owned _Item) {
       guard !item.isEmpty else { return }
+      var item = item
       if var suffixItem = self._suffix._take() {
-        var item = item
         if !(suffixItem.isUndersized && item.rebalance(nextNeighbor: &suffixItem)) {
           if _suffixTrees.isEmpty {
             _suffixTrees.append(Rope(root: .createLeaf(suffixItem)))
