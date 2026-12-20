@@ -161,14 +161,25 @@ where Header: ~Copyable
   }
 
   /// Access the header portion of the buffer.
+  ///
+  /// The header may be mutated, but the mutation must not change its
+  /// `trailingCount`: the number of trailing elements is fixed when the
+  /// value is created. Changing it traps.
   @_alwaysEmitIntoClient
   public var header: Header {
     unsafeAddress {
       unsafe UnsafePointer(_pointer)
     }
 
-    unsafeMutableAddress {
-      unsafe _pointer
+    _modify {
+      let pointer = unsafe _pointer
+      let count = unsafe pointer.pointee.trailingCount
+      defer {
+        precondition(
+          unsafe pointer.pointee.trailingCount == count,
+          "TrailingArray header mutation changed trailingCount")
+      }
+      yield unsafe &pointer.pointee
     }
   }
 
