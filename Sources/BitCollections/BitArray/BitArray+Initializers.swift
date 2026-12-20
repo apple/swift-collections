@@ -25,8 +25,8 @@ extension BitArray {
   ///     BitArray([] as BitSet)        // (empty)
   ///     BitArray([0] as BitSet)       // 1
   ///     BitArray([1] as BitSet)       // 10
-  ///     BitArray([1, 2, 4] as BitSet) // 1011
-  ///     BitArray([7] as BitSet)       // 1000000
+  ///     BitArray([1, 2, 4] as BitSet) // 10110
+  ///     BitArray([7] as BitSet)       // 10000000
   ///
   /// - Complexity: O(1)
   public init(_ set: BitSet) {
@@ -40,10 +40,10 @@ extension BitArray {
   ///     BitArray(bitPattern: 3 as UInt8)  // 00000011
   ///     BitArray(bitPattern: 42 as Int8)  // 00101010
   ///     BitArray(bitPattern: -1 as Int8)  // 11111111
-  ///     BitArray(bitPattern: 3 as Int16)  // 0000000000000111
+  ///     BitArray(bitPattern: 3 as Int16)  // 0000000000000011
   ///     BitArray(bitPattern: 42 as Int16) // 0000000000101010
   ///     BitArray(bitPattern: -1 as Int16) // 1111111111111111
-  ///     BitArray(bitPattern: 3 as Int)    // 0000000000...0000000111
+  ///     BitArray(bitPattern: 3 as Int)    // 0000000000...0000000011
   ///     BitArray(bitPattern: 42 as Int)   // 0000000000...0000101010
   ///     BitArray(bitPattern: -1 as Int)   // 1111111111...1111111111
   ///
