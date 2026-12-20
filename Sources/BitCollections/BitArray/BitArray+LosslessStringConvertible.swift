@@ -19,11 +19,15 @@ extension BitArray: LosslessStringConvertible {
   /// of an integer value, consisting of the digits `0` and `1`, with the
   /// highest digits appearing first.
   ///
-  ///     BitArray("") // []
-  ///     BitArray("001") // [true, false, false]
-  ///     BitArray("1110") // [false, true, true, true]
-  ///     BitArray("42") // nil
-  ///     BitArray("Foo") // nil
+  ///     BitArray("" as String) // []
+  ///     BitArray("001" as String) // [true, false, false]
+  ///     BitArray("1110" as String) // [false, true, true, true]
+  ///     BitArray("42" as String) // nil
+  ///     BitArray("Foo" as String) // nil
+  ///
+  /// (Passing a string literal directly, as in `BitArray("42")`, calls the
+  /// `ExpressibleByStringLiteral` initializer instead, which traps on invalid
+  /// input.)
   ///
   /// To accept the display format used by `description`, the digits in the
   /// input string are also allowed to be surrounded by a single pair of ASCII

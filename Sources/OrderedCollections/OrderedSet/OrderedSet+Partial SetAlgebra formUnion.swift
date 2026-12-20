@@ -52,7 +52,7 @@ extension OrderedSet {
   /// Members of `other` that aren't already in `self` get appended to the end
   /// of the set, in the order they appear in `other`.
   ///
-  ///     let a: OrderedSet = [1, 2, 3, 4]
+  ///     var a: OrderedSet = [1, 2, 3, 4]
   ///     let b: OrderedSet = [0, 2, 4, 6]
   ///     a.formUnion(b.unordered)
   ///     // a is now [1, 2, 3, 4, 0, 6]
@@ -77,7 +77,7 @@ extension OrderedSet {
   /// Members of `other` that aren't already in `self` get appended to the end
   /// of the set, in the order they appear in `other`.
   ///
-  ///     let a: OrderedSet = [1, 2, 3, 4]
+  ///     var a: OrderedSet = [1, 2, 3, 4]
   ///     let b: Array = [0, 2, 4, 6]
   ///     a.formUnion(b)
   ///     // a is now [1, 2, 3, 4, 0, 6]
