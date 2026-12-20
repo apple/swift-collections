@@ -286,21 +286,21 @@ where Self: ~Copyable & ~Escapable, Element: ~Copyable
   /// If the capacity of the array isn't sufficient to accommodate the new
   /// elements, then this method triggers a runtime error.
   ///
-  /// If you pass a zero-length range as the `subrange` parameter, this method
-  /// inserts the elements of `newElements` at `subrange.lowerBound`. This case
-  /// is more directly expressed by calling `insert(consuming:at:)`.
+  /// If you pass a zero-length range as the `targetSubrange` parameter, this
+  /// method inserts the elements of `source` at `targetSubrange.lowerBound`.
+  /// This case is more directly expressed by calling `insert(consuming:at:)`.
   ///
-  /// Likewise, if you pass a zero-length buffer as the `newElements`
+  /// Likewise, if you pass a zero-length buffer as the `source`
   /// parameter, this method removes the elements in the given subrange
   /// without replacement. This case is more directly expressed by calling
   /// `removeSubrange`.
   ///
   /// - Parameters:
-  ///   - subrange: The subrange of the array to replace. The bounds of
+  ///   - targetSubrange: The subrange of the array to replace. The bounds of
   ///     the range must be valid indices in the array.
-  ///   - newElements: An array whose contents to move into `self`.
+  ///   - source: A container whose contents to move into `self`.
   ///
-  /// - Complexity: O(`self.count` + `newElements.count`)
+  /// - Complexity: O(`self.count` + `source.count`)
   @_alwaysEmitIntoClient
   @discardableResult
   public mutating func replaceSubrange<

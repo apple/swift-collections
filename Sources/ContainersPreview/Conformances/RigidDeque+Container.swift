@@ -237,7 +237,7 @@ extension RigidDeque /*where Element: Copyable*/ {
   /// - Parameters:
   ///   - capacity: The storage capacity of the new deque, or nil to allocate
   ///      just enough capacity to store the contents of the source container.
-  ///   - span: The containers whose contents to copy into the new deque.
+  ///   - items: The container whose contents to copy into the new deque.
   ///      The container must not contain more than `capacity` elements.
   @_alwaysEmitIntoClient
   @inline(__always)
@@ -257,7 +257,7 @@ extension RigidDeque /*where Element: Copyable*/ {
   /// - Parameters:
   ///   - capacity: The storage capacity of the new deque, or nil to allocate
   ///      just enough capacity to store the contents of the source container.
-  ///   - span: The containers whose contents to copy into the new deque.
+  ///   - items: The container whose contents to copy into the new deque.
   ///      The container must not contain more than `capacity` elements.
   @_alwaysEmitIntoClient
   @inline(__always)
@@ -277,7 +277,7 @@ extension RigidDeque /*where Element: Copyable*/ {
   /// - Parameters:
   ///   - capacity: The storage capacity of the new deque, or nil to allocate
   ///      just enough capacity to store the contents of the source container.
-  ///   - span: The containers whose contents to copy into the new deque.
+  ///   - items: The container whose contents to copy into the new deque.
   ///      The container must not contain more than `capacity` elements.
   @_alwaysEmitIntoClient
   @inline(__always)
