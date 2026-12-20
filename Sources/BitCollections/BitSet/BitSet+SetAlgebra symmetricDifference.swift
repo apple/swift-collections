@@ -59,7 +59,7 @@ extension BitSet {
   /// `other`, but not in both.
   ///
   ///     let set: BitSet = [1, 2, 3, 4]
-  ///     set.formSymmetricDifference(3 ..< 7) // [1, 2, 5, 6]
+  ///     set.symmetricDifference(3 ..< 7) // [1, 2, 5, 6]
   ///
   /// - Parameter other: A range of nonnegative integers.
   ///
@@ -77,7 +77,7 @@ extension BitSet {
   ///
   ///     let set: BitSet = [1, 2, 3, 4]
   ///     let other = [6, 4, 2, 0, 2, 0]
-  ///     set.formSymmetricDifference(other) // [0, 1, 3, 6]
+  ///     set.symmetricDifference(other) // [0, 1, 3, 6]
   ///
   /// - Parameter other: A sequence of nonnegative integers.
   ///

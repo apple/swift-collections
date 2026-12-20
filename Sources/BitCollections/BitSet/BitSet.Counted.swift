@@ -514,7 +514,7 @@ extension BitSet.Counted {
   /// `other`, but not in both.
   ///
   ///     let set: BitSet.Counted = [1, 2, 3, 4]
-  ///     set.formSymmetricDifference(3 ..< 7) // [1, 2, 5, 6]
+  ///     set.symmetricDifference(3 ..< 7) // [1, 2, 5, 6]
   ///
   /// - Parameter other: A range of nonnegative integers.
   ///
@@ -530,7 +530,7 @@ extension BitSet.Counted {
   ///
   ///     let set: BitSet.Counted = [1, 2, 3, 4]
   ///     let other = [6, 4, 2, 0, 2, 0]
-  ///     set.formSymmetricDifference(other) // [0, 1, 3, 6]
+  ///     set.symmetricDifference(other) // [0, 1, 3, 6]
   ///
   /// - Parameter other: A sequence of nonnegative integers.
   ///
@@ -1353,7 +1353,7 @@ extension BitSet.Counted {
   /// common with the given sequence of integers.
   ///
   ///     let a: BitSet = [1, 2, 3, 4]
-  ///     let b: BitSet = [5, 6, -10, 42]
+  ///     let b = [5, 6, -10, 42]
   ///     a.isDisjoint(with: b) // true
   ///
   /// - Parameter other: A sequence of arbitrary integers.

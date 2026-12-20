@@ -37,10 +37,10 @@
 /// includes the values of its elements. Modifying one deque does not affect any
 /// others:
 ///
-///     var copy = deque
+///     var copy = colors
 ///     copy[1] = "violet"
-///     print(copy)  // ["red", "violet", "blue"]
-///     print(deque) // ["red", "green", "blue"]
+///     print(copy)   // ["red", "violet", "blue"]
+///     print(colors) // ["red", "green", "blue"]
 ///
 /// This is implemented with the copy-on-write optimization. Multiple copies of
 /// a deque share the same underlying storage until you modify one of the

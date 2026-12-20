@@ -41,7 +41,7 @@
 /// an `Array`, and it is different from the unordered `Dictionary`.
 ///
 ///     let a: OrderedDictionary = [1: "one", 2: "two"]
-///     let b: OrderedDictionary = [2: "two", 1: "one"]
+///     var b: OrderedDictionary = [2: "two", 1: "one"]
 ///     a == b // false
 ///     b.swapAt(0, 1) // `b` now has value [1: "one", 2: "two"]
 ///     a == b // true

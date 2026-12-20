@@ -79,7 +79,7 @@ extension BitSet {
   /// common with the given sequence of integers.
   ///
   ///     let a: BitSet = [1, 2, 3, 4]
-  ///     let b: BitSet = [5, 6, -10, 42]
+  ///     let b = [5, 6, -10, 42]
   ///     a.isDisjoint(with: b) // true
   ///
   /// - Parameter other: A sequence of arbitrary integers.
