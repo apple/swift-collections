@@ -65,6 +65,12 @@ struct TrackedList: TrailingElements {
   var trailingCount: Int
 }
 
+struct LabeledCoordinates: TrailingElements {
+  typealias Element = Point
+  var label: Int
+  var trailingCount: Int
+}
+
 struct InitializationError: Error {}
 
 struct TrackedHeader {
@@ -295,4 +301,34 @@ struct TrailingElementsTests {
     }
     #expect(tracker.instances == 0)
   }
+
+  @Test func headerMutationKeepingCount() {
+    var coords = TrailingArray(
+      header: LabeledCoordinates(label: 1, trailingCount: 2),
+      repeating: Point(x: 3, y: 4))
+    coords.header.label = 42
+    #expect(coords.header.label == 42)
+    #expect(coords.count == 2)
+    #expect(coords[1].x == 3)
+  }
+
+#if !os(Android) // Exit tests are not available on this platform
+  @Test func headerMutationGrowingCountTraps() async {
+    await #expect(processExitsWith: .failure) {
+      var coords = TrailingArray(
+        header: LabeledCoordinates(label: 1, trailingCount: 1),
+        repeating: Point(x: 3, y: 4))
+      coords.header.trailingCount = 2
+    }
+  }
+
+  @Test func headerMutationShrinkingCountTraps() async {
+    await #expect(processExitsWith: .failure) {
+      var coords = TrailingArray(
+        header: LabeledCoordinates(label: 1, trailingCount: 3),
+        repeating: Point(x: 3, y: 4))
+      coords.header.trailingCount = 1
+    }
+  }
+#endif
 }
