@@ -110,11 +110,13 @@ extension UniqueDeque where Element: ~Copyable {
   ///
   /// - Parameter bounds: The subrange to remove. The bounds of the
   ///   range must be valid indices of the deque.
-  ///
+  /// - Returns: A valid index addressing the position following the removed
+  ///    subrange.
   /// - Complexity: O(`count`)
   @_alwaysEmitIntoClient
   @inline(__always)
-  public mutating func removeSubrange(_ bounds: Range<Int>) {
+  @discardableResult
+  public mutating func removeSubrange(_ bounds: Range<Int>) -> Int {
     _storage.removeSubrange(bounds)
   }
 }
