@@ -1258,6 +1258,20 @@ final class UniqueDequeTests: CollectionTestCase {
     }
   }
 
+  func test_removeSubrange() {
+    withEveryDeque("layout", ofCapacities: [0, 1, 2, 3, 5, 10]) { layout in
+      withEveryRange("range", in: 0 ..< layout.count) { range in
+        withLifetimeTracking { tracker in
+          var data = tracker.uniqueDeque(with: layout)
+          data.contents.removeSubrange(range)
+          let i = data.deque.removeSubrange(range)
+          expectEqual(i, range.lowerBound)
+          expectUniqueDequeContents(data.deque, equalTo: data.contents)
+        }
+      }
+    }
+  }
+
 #if UnstableContainersPreview
   enum ConsumerPolicy: CaseIterable {
     case takeAll
@@ -1310,7 +1324,8 @@ final class UniqueDequeTests: CollectionTestCase {
     withEveryDeque("layout", ofCapacities: [0, 1, 2, 3, 5, 10]) { layout in
       withEveryRange("subrange", in: 0 ..< layout.count) { subrange in
         checkConsumption(layout, removing: subrange) { deque, consumer in
-          deque.consumeSubrange(subrange, consumingWith: consumer)
+          let i = deque.consumeSubrange(subrange, consumingWith: consumer)
+          expectEqual(i, subrange.lowerBound)
         }
       }
     }
@@ -1321,10 +1336,12 @@ final class UniqueDequeTests: CollectionTestCase {
       withEvery("bound", in: 0 ... layout.count) { bound in
         checkConsumption(layout, removing: bound ..< layout.count) {
           deque, consumer in
-          deque.consumeSubrange(bound..., consumingWith: consumer)
+          let i = deque.consumeSubrange(bound..., consumingWith: consumer)
+          expectEqual(i, bound)
         }
         checkConsumption(layout, removing: 0 ..< bound) { deque, consumer in
-          deque.consumeSubrange(..<bound, consumingWith: consumer)
+          let i = deque.consumeSubrange(..<bound, consumingWith: consumer)
+          expectEqual(i, 0)
         }
       }
     }

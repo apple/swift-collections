@@ -422,10 +422,11 @@ extension UniqueArray {
   ///   *m* is the count of `newElements`.
   @_alwaysEmitIntoClient
   @inline(__always)
+  @discardableResult
   public mutating func replaceSubrange(
     _ subrange: Range<Int>,
     copying newElements: UnsafeMutableBufferPointer<Element>
-  ) {
+  ) -> Range<Int> {
     unsafe self.replaceSubrange(
       subrange, copying: UnsafeBufferPointer(newElements))
   }

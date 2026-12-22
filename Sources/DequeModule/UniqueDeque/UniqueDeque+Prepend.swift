@@ -216,6 +216,7 @@ extension UniqueDeque /*where Element: Copyable*/ {
   /// - Complexity: O(`items.count`) when amortized over many similar
   ///     invocations on the same deque.
   @_alwaysEmitIntoClient
+  @discardableResult
   @unsafe
   public mutating func prepend(
     copying items: UnsafeMutableBufferPointer<Element>

@@ -196,6 +196,7 @@ extension RigidArray where Element: ~Copyable {
   /// - Returns: A valid index range addressing the newly inserted items.
   /// - Complexity: O(`items.count`)
   @_alwaysEmitIntoClient
+  @discardableResult
   public mutating func append(
     moving items: inout RigidArray<Element>
   ) -> Range<Int> {

@@ -33,14 +33,16 @@ extension UniqueDeque where Element: ~Copyable {
   /// - Parameter subrange: The subrange of items to consume from this deque.
   /// - Parameter consumer: A function taking an input span of the removed items,
   ///    allowing them to be consumed straight out of the deque's storage.
-  ///
+  /// - Returns: A valid index addressing the position following the consumed
+  ///    range.
   /// - Complexity: O(`self.count`)
   @_alwaysEmitIntoClient
   @inline(__always)
+  @discardableResult
   public mutating func consumeSubrange(
     _ subrange: Range<Index>,
     consumingWith consumer: (inout InputSpan<Element>) -> Void
-  ) {
+  ) -> Index {
     _storage.consumeSubrange(subrange, consumingWith: consumer)
   }
 
@@ -58,14 +60,16 @@ extension UniqueDeque where Element: ~Copyable {
   /// - Parameter subrange: The subrange of items to consume from this deque.
   /// - Parameter consumer: A function taking an input span of the removed items,
   ///    allowing them to be consumed straight out of the deque's storage.
-  ///
+  /// - Returns: A valid index addressing the position following the consumed
+  ///    range.
   /// - Complexity: O(`self.count`)
   @_alwaysEmitIntoClient
   @inline(__always)
+  @discardableResult
   public mutating func consumeSubrange<R: RangeExpression<Index>>(
     _ subrange: R,
     consumingWith consumer: (inout InputSpan<Element>) -> Void
-  ) {
+  ) -> Index {
     consumeSubrange(subrange.relative(to: indices), consumingWith: consumer)
   }
 
