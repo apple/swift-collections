@@ -1097,6 +1097,32 @@ class UniqueArrayTests: CollectionTestCase {
     }
   }
 
+  func test_replace_copying_UnsafeMutableBufferPointer() {
+    withSomeArrayLayouts("layout", ofCapacities: [0, 5, 10]) { layout in
+      withEveryRange("range", in: 0 ..< layout.count) { range in
+        withEvery("c", in: [0, 1, 10]) { c in
+          withLifetimeTracking { tracker in
+            var expected = Array(0 ..< layout.count)
+            let addition = (0 ..< c).map { -100 - $0 }
+            expected.replaceSubrange(range, with: addition)
+
+            var a = tracker.uniqueArray(layout: layout)
+            var trackedAddition = addition.map { tracker.instance(for: $0) }
+            let result = trackedAddition.withUnsafeMutableBufferPointer {
+              unsafe a.replaceSubrange(range, copying: $0)
+            }
+            expectEqual(result, range.lowerBound ..< range.lowerBound + c)
+            expectUniqueArrayContents(
+              a,
+              equivalentTo: expected,
+              by: { $0.payload == $1 },
+              printer: { "\($0.payload)" })
+          }
+        }
+      }
+    }
+  }
+
 #if UnstableContainersPreview
 #if false // FIXME: Update
   func test_replace_copying_Container() {
