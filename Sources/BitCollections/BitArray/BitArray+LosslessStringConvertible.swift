@@ -40,7 +40,7 @@ extension BitArray: LosslessStringConvertible {
     }
     let bits: BitArray? = unsafe digits.utf8.withContiguousStorageIfAvailable { buffer in
       unsafe Self(_utf8Digits: buffer)
-    } ?? Self(_utf8Digits: description.utf8)
+    } ?? Self(_utf8Digits: digits.utf8)
     guard let bits = bits else {
       return nil
     }
