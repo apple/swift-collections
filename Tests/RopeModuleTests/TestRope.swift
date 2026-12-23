@@ -459,6 +459,50 @@ class TestRope: CollectionTestCase {
     expectTrue(rope.isEmpty)
     expectEqual(rope.summary, .zero)
   }
+
+  func test_remove_at_position_after_root_shrinks() {
+    var rope = Rope<Chunk>((0 ..< 20).map { Chunk(length: 1, value: $0) })
+    let initialHeight = rope._height
+    var shrank = false
+    var removedValues: [Int] = []
+    while !rope.isEmpty {
+      let heightBefore = rope._height
+      let r = rope.remove(at: 0, in: Chunk.Metric())
+      removedValues.append(r.removed.value)
+      rope._invariantCheck()
+      if rope._height < heightBefore {
+        shrank = true
+        expectEqual(r.next, rope.startIndex)
+        expectEqual(rope[r.next], Chunk(length: 1, value: r.removed.value + 1))
+        var next = r.next
+        let removedNext = rope.remove(at: &next)
+        expectEqual(removedNext, Chunk(length: 1, value: r.removed.value + 1))
+        removedValues.append(removedNext.value)
+        rope._invariantCheck()
+      } else {
+        expectEqual(r.next, rope.startIndex)
+      }
+    }
+    expectTrue(initialHeight > 0)
+    expectTrue(shrank)
+    expectEqual(removedValues, Array(0 ..< 20))
+
+    // Also verify removing from the end as the root shrinks returns `endIndex`.
+    var tailRope = Rope<Chunk>((0 ..< 20).map { Chunk(length: 1, value: $0) })
+    var tailShrank = false
+    while !tailRope.isEmpty {
+      let heightBefore = tailRope._height
+      let lastPosition = tailRope.count - 1
+      let r = tailRope.remove(at: lastPosition, in: Chunk.Metric())
+      expectEqual(r.removed, Chunk(length: 1, value: lastPosition))
+      expectEqual(r.next, tailRope.endIndex)
+      tailRope._invariantCheck()
+      if tailRope._height < heightBefore {
+        tailShrank = true
+      }
+    }
+    expectTrue(tailShrank)
+  }
   
   func test_join() {
     let c = 100_000

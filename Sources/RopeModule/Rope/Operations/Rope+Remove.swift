@@ -93,6 +93,7 @@ extension Rope {
       _root = nil
     } else if root.childCount == 1, root.height > 0 {
       root = unsafe root.readInner { unsafe $0.children.first! }
+      path.popRoot()
     }
     if r.pathIsAtEnd {
       return (r.removed.value, endIndex)
