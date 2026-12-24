@@ -731,6 +731,17 @@ final class BitSetTest: CollectionTestCase {
     }
   }
 
+  func test_intersection_outOfBoundsSequenceMembers() {
+    let w = UInt.bitWidth
+    let items = [Int.min, 0, w - 1, w, Int.max, w + 1, w + 1]
+    var bits: BitSet = [0, 1, w - 1, w + 1]
+    let expected: BitSet = [0, w - 1, w + 1]
+    expectEqual(bits.intersection(MinimalSequence(elements: items)), expected)
+    bits.formIntersection(items)
+    expectEqual(bits, expected)
+    expectTrue(BitSet().intersection(items).isEmpty)
+  }
+
   func test_intersection_Range() {
     withEvery("step", in: [1, 5, 16, 23, 24, UInt.bitWidth]) { step in
       let a = BitSet(0 ..< 10*step)
