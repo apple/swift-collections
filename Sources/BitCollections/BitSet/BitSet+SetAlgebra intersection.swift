@@ -88,6 +88,6 @@ extension BitSet {
       return intersection(other)
     }
     // Note: BitSet & BitSet.Counted are handled in the BitSet initializer below
-    return intersection(BitSet(_validMembersOf: other))
+    return intersection(BitSet(_validMembersOf: other, limit: _capacity))
   }
 }

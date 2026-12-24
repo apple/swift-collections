@@ -114,18 +114,21 @@ extension BitSet {
     }
   }
 
-  /// Create a new bit set containing all the nonnegative elements of a
-  /// sequence of integers.
+  /// Create a new bit set for intersecting with a set whose members are all
+  /// less than `limit`.
   ///
-  /// Items in `elements` that are negative are silently ignored.
+  /// Items in `elements` that are negative are silently ignored. Items at or
+  /// above `limit` may be ignored, so that they don't grow the new set.
   ///
   /// - Parameters:
   ///   - elements: The sequence of elements to turn into a bit set.
+  ///   - limit: The upper bound of the members that matter to the caller.
   ///
   /// - Complexity: O(*n*), where *n* is the number of elements in the sequence.
   @inlinable
   internal init(
-    _validMembersOf elements: __owned some Sequence<Int>
+    _validMembersOf elements: __owned some Sequence<Int>,
+    limit: UInt
   ) {
     if let elements = _specialize(elements, for: BitSet.self) {
       self = elements
@@ -142,7 +145,7 @@ extension BitSet {
     }
     self.init()
     for value in elements {
-      guard let value = UInt(exactly: value) else { continue }
+      guard let value = UInt(exactly: value), value < limit else { continue }
       self._insert(value)
     }
   }

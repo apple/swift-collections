@@ -96,6 +96,6 @@ extension BitSet {
       return
     }
     // Note: BitSet & BitSet.Counted are handled in the BitSet initializer below
-    formIntersection(BitSet(_validMembersOf: other))
+    formIntersection(BitSet(_validMembersOf: other, limit: _capacity))
   }
 }
