@@ -12,6 +12,9 @@
 //===----------------------------------------------------------------------===//
 
 import XCTest
+#if canImport(Foundation)
+import Foundation
+#endif
 #if COLLECTIONS_SINGLE_MODULE
 import Collections
 #else
@@ -461,6 +464,30 @@ final class BitArrayTests: CollectionTestCase {
       expectEqual(bits, b)
     }
   }
+
+#if canImport(Foundation) && _runtime(_ObjC)
+  func test_LosslessStringConvertible_bridgedString() {
+    // A bridged NSString with UTF-16 storage has no contiguous UTF-8, so
+    // `init(_:)` takes its slow path.
+    let cases: [(a: String, b: BitArray?)] = [
+      ("1010", [false, true, false, true]),
+      ("<1010>", [false, true, false, true]),
+      ("<>", []),
+      ("<01", nil),
+      ("<<100>>", nil),
+    ]
+    withEvery("i", in: cases.indices) { i in
+      let (a, b) = cases[i]
+      let source = ("\u{E9}" + a) as NSString
+      let text = source.substring(from: 1)
+      // On current Apple platforms this substring has no contiguous UTF-8, so
+      // it exercises the slow path. We do not assert that as an invariant: a
+      // future runtime may provide contiguous storage here, and the fix is
+      // correct on both paths.
+      expectEqual(BitArray(text), b)
+    }
+  }
+#endif
 
   func test_Hashable() {
     // This is a silly test, but it does exercise hashing a bit.
