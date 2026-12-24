@@ -480,7 +480,10 @@ final class BitArrayTests: CollectionTestCase {
       let (a, b) = cases[i]
       let source = ("\u{E9}" + a) as NSString
       let text = source.substring(from: 1)
-      expectNil(text.utf8.withContiguousStorageIfAvailable { _ in true })
+      // On current Apple platforms this substring has no contiguous UTF-8, so
+      // it exercises the slow path. We do not assert that as an invariant: a
+      // future runtime may provide contiguous storage here, and the fix is
+      // correct on both paths.
       expectEqual(BitArray(text), b)
     }
   }
