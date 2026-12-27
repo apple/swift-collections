@@ -933,6 +933,17 @@ class TreeSetTests: CollectionTestCase {
     expectTrue(mirror.children.compactMap { $0.label }.isEmpty)
     expectEqualElements(mirror.children.map { $0.value as? Int }, s.map { $0 })
   }
+
+  func test_indexOffsetByLimitedBy_overflow() {
+    let s: TreeSet<Int> = [1, 2, 3]
+    let i = s.index(after: s.startIndex)
+    expectNil(s.index(i, offsetBy: Int.max, limitedBy: s.endIndex))
+    expectNil(s.index(i, offsetBy: Int.max - 1, limitedBy: s.endIndex))
+
+    let d: TreeDictionary<Int, Int> = [1: 10, 2: 20, 3: 30]
+    let di = d.index(after: d.startIndex)
+    expectNil(d.index(di, offsetBy: Int.max, limitedBy: d.endIndex))
+  }
 }
 
 extension TreeSetTests {
