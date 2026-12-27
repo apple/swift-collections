@@ -759,7 +759,9 @@ extension _RawHashNode {
       if !path.isOnItem { return false }
       // Try a local search within the subtree starting at the current node.
       let slot = unsafe path.currentItemSlot
-      let r = unsafe path.findItemAtPreorderPosition(distance &+ slot.value)
+      let (position, overflow) = distance.addingReportingOverflow(slot.value)
+      guard !overflow else { return false }
+      let r = unsafe path.findItemAtPreorderPosition(position)
       if r.found {
         assert(r.remaining == 0)
         return true
