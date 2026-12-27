@@ -78,8 +78,10 @@ extension _HTable {
       s += ", free: \(_maxUsedBucketCount - count - _tombstoneCount)"
     }
     if bitmap, !isSmall {
-      let percentage = (fullGroupRatio() * 1000).rounded() / 10
-      s += ", full groups: \(percentage)%"
+      // Avoid `rounded()` here: it can compile into a call to a libm function,
+      // and this module does not link with libm on Linux.
+      let permille = Int(fullGroupRatio() * 1000 + 0.5)
+      s += ", full groups: \(permille / 10).\(permille % 10)%"
     }
 
     if !self.isSmall, multiline {
