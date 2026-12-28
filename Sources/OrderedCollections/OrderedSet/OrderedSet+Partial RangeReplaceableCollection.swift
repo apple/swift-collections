@@ -215,10 +215,19 @@ extension OrderedSet {
   public mutating func removeAll(
     where shouldBeRemoved: (Element) throws -> Bool
   ) rethrows {
+    guard var writeIndex = try _elements.firstIndex(where: shouldBeRemoved) else {
+      return
+    }
     defer {
       _regenerateHashTable()
       _checkInvariants()
     }
-    try _elements.removeAll(where: shouldBeRemoved)
+    for readIndex in (writeIndex + 1) ..< _elements.count {
+      if try !shouldBeRemoved(_elements[readIndex]) {
+        _elements.swapAt(writeIndex, readIndex)
+        writeIndex += 1
+      }
+    }
+    _elements.removeLast(_elements.count - writeIndex)
   }
 }
