@@ -1035,8 +1035,8 @@ final class UniqueDequeTests: CollectionTestCase {
   }
 
 #if compiler(>=6.4)
-  @available(SwiftStdlib 6.4, *)
   func test_init_copying_Iterable() {
+    guard #available(SwiftStdlib 6.4, *) else { return }
     withEvery("count", in: [0, 1, 2, 5, 12]) { count in
       withEvery("capacity", in: [nil, 0, count, count + 3] as [Int?]) { capacity in
         withLifetimeTracking { tracker in

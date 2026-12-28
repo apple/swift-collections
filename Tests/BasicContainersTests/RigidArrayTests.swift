@@ -1150,8 +1150,8 @@ class RigidArrayTests: CollectionTestCase {
 #endif
 
 #if compiler(>=6.4)
-  @available(SwiftStdlib 6.4, *)
   func test_append_copying_throwingIterable_keepsCopiedItems() {
+    guard #available(SwiftStdlib 6.4, *) else { return }
     // https://github.com/apple/swift-collections/issues/866
     withEvery("capacity", in: [3, 5]) { capacity in
       withEvery("throwAfter", in: 0 ... 3) { throwAfter in
@@ -1171,8 +1171,8 @@ class RigidArrayTests: CollectionTestCase {
     }
   }
 
-  @available(SwiftStdlib 6.4, *)
   func test_init_capacity_copying_throwingIterable_doesNotLeak() {
+    guard #available(SwiftStdlib 6.4, *) else { return }
     // https://github.com/apple/swift-collections/issues/866
     withEvery("throwAfter", in: 0 ... 3) { throwAfter in
       withLifetimeTracking { tracker in
@@ -1186,8 +1186,8 @@ class RigidArrayTests: CollectionTestCase {
     }
   }
 
-  @available(SwiftStdlib 6.4, *)
   func test_append_copying_throwingIterableSequence_afterExistingItems() {
+    guard #available(SwiftStdlib 6.4, *) else { return }
     // https://github.com/apple/swift-collections/issues/866
     func append<S: Iterable & Sequence>(
       _ source: S, to array: inout RigidArray<S.Element>
@@ -1222,8 +1222,8 @@ class RigidArrayTests: CollectionTestCase {
     }
   }
 
-  @available(SwiftStdlib 6.4, *)
   func test_init_capacity_copying_throwingIterableSequence_doesNotLeak() {
+    guard #available(SwiftStdlib 6.4, *) else { return }
     // https://github.com/apple/swift-collections/issues/866
     withEvery("throwAfter", in: 0 ... 4) { throwAfter in
       withEvery("spanSize", in: [1, 2, 3]) { spanSize in
