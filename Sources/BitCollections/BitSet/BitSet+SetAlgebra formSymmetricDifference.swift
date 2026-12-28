@@ -63,10 +63,10 @@ extension BitSet {
   ///
   /// - Complexity: O(*max*), where *max* is the largest item in either input.
   public mutating func formSymmetricDifference(_ other: Range<Int>) {
+    guard !other.isEmpty else { return }
     guard let other = other._toUInt() else {
       preconditionFailure("Invalid range")
     }
-    guard !other.isEmpty else { return }
     _ensureCapacity(limit: other.upperBound)
     unsafe _updateThenShrink { handle, shrink in
       unsafe handle.formSymmetricDifference(other)

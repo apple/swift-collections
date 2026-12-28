@@ -68,6 +68,20 @@ final class BitSetTest: CollectionTestCase {
     }
   }
   
+  func test_empty_range_operations() {
+    let set: BitSet = [0, 1, 130]
+    let counted = BitSet.Counted(set)
+    withEvery("bound", in: [Int.min, -1, 0, Int.max]) { bound in
+      let empty = bound ..< bound
+      expectTrue(BitSet(empty).isEmpty)
+      expectTrue(BitSet.Counted(empty).isEmpty)
+      expectEqual(set.union(empty), set)
+      expectEqual(set.symmetricDifference(empty), set)
+      expectEqual(counted.union(empty), counted)
+      expectEqual(counted.symmetricDifference(empty), counted)
+    }
+  }
+
   func test_words_initializer() {
     let s0 = BitSet(words: [])
     expectEqualElements(s0, [])

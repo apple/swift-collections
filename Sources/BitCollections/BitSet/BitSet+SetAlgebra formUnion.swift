@@ -59,10 +59,10 @@ extension BitSet {
   ///
   /// - Complexity: O(*max*), where *max* is the largest item in either input.
   public mutating func formUnion(_ other: Range<Int>) {
+    guard !other.isEmpty else { return }
     guard let other = other._toUInt() else {
       preconditionFailure("Invalid range")
     }
-    guard !other.isEmpty else { return }
     _ensureCapacity(limit: other.upperBound)
     unsafe _update { handle in
       unsafe handle.formUnion(other)

@@ -157,6 +157,10 @@ extension BitSet {
   ///
   /// - Complexity: O(`range.upperBound`)
   public init(_ range: Range<Int>) {
+    if range.isEmpty {
+      self.init()
+      return
+    }
     guard let range = range._toUInt() else {
       preconditionFailure("BitSet can only hold nonnegative integers")
     }
