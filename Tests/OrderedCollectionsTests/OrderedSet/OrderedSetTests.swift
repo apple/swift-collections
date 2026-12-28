@@ -833,6 +833,46 @@ class OrderedSetTests: CollectionTestCase {
     }
   }
 
+  func test_removeAll_where_noMatches() {
+    let original = OrderedSet(0 ..< 100)
+    var copy = original
+    expectNotNil(original.__unstable.hashTableIdentity)
+    copy.removeAll { $0 < 0 }
+    expectEqualElements(copy, original)
+    expectEqual(copy.__unstable.hashTableIdentity, original.__unstable.hashTableIdentity)
+  }
+
+  func test_removeAll_where() {
+    withEvery("count", in: [0, 1, 10, 100]) { count in
+      withEvery("first", in: 0 ... count) { first in
+        var set = OrderedSet(0 ..< count)
+        var visited: [Int] = []
+        set.removeAll {
+          visited.append($0)
+          return $0 >= first && ($0 - first).isMultiple(of: 2)
+        }
+        expectEqualElements(visited, 0 ..< count)
+        let expected = (0 ..< count).filter { $0 < first || !($0 - first).isMultiple(of: 2) }
+        expectEqualElements(set, expected)
+        for (index, element) in expected.enumerated() {
+          expectEqual(set.firstIndex(of: element), index)
+        }
+      }
+    }
+  }
+
+  func test_removeAll_where_throwing() {
+    struct Stop: Error {}
+    var set = OrderedSet(0 ..< 100)
+    expectThrows(try set.removeAll {
+      if $0 == 4 { throw Stop() }
+      return $0.isMultiple(of: 2)
+    })
+    for (index, element) in set.enumerated() {
+      expectEqual(set.firstIndex(of: element), index)
+    }
+  }
+
   func test_remove_subrange() {
     withOrderedSetLayouts(scales: [0, 5, 6]) { layout in
       withSomeRanges("offsetRange", in: 0 ..< layout.count) { offsetRange in
