@@ -97,6 +97,13 @@ if(COLLECTIONS_ENABLE_HASHED_CONTAINERS)
   add_compile_definitions("$<$<COMPILE_LANGUAGE:Swift>:UnstableHashedContainers>")
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL Linux)
+  # Floating-point rounding in Swift lowers to libm calls (ceil, floor, etc.),
+  # which live in a separate library on Linux. Link it explicitly so shared
+  # builds also link under -z defs / --no-undefined.
+  link_libraries(m)
+endif()
+
 add_subdirectory(Sources)
 # if(BUILD_TESTING)
 #   add_subdirectory(Tests)
