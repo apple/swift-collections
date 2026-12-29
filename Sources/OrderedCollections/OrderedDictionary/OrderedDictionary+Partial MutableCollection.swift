@@ -172,10 +172,11 @@ extension OrderedDictionary {
     // FIXME: Implement in-place sorting.
     let temp = try self.sorted(by: areInIncreasingOrder)
     precondition(temp.count == self.count)
-    temp.withUnsafeBufferPointer { source in
-      unsafe _keys = OrderedSet(uncheckedUniqueElements: source.lazy.map { $0.key })
-      unsafe _values = ContiguousArray(source.lazy.map { $0.value })
+    for i in temp.indices {
+      _keys._elements[i] = temp[i].key
+      _values[i] = temp[i].value
     }
+    _keys._regenerateExistingHashTable()
     _checkInvariants()
   }
 }
@@ -236,19 +237,17 @@ extension OrderedDictionary {
     using generator: inout some RandomNumberGenerator
   ) {
     guard count > 1 else { return }
-    var keys = self._keys.elements
-    var values = self._values
-    self = [:]
-    var amount = keys.count
+    var amount = count
     var current = 0
     while amount > 1 {
       let random = Int.random(in: 0 ..< amount, using: &generator)
       amount -= 1
-      keys.swapAt(current, current + random)
-      values.swapAt(current, current + random)
+      _keys._elements.swapAt(current, current + random)
+      _values.swapAt(current, current + random)
       current += 1
     }
-    self = OrderedDictionary(uncheckedUniqueKeys: keys, values: values)
+    _keys._regenerateExistingHashTable()
+    _checkInvariants()
   }
 }
 
