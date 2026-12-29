@@ -129,3 +129,17 @@ extension OrderedSet {
     }
   }
 }
+
+extension OrderedSet {
+  /// Replaces the contents of this set with `new`, preserving any persistent
+  /// capacity reservation.
+  @inlinable
+  internal mutating func _replaceContents(with new: __owned Self) {
+    let reservedScale = _reservedScale
+    self = new
+    guard _reservedScale != reservedScale else { return }
+    _reserveCapacity(
+      _HashTable.maximumCapacity(forScale: reservedScale),
+      persistent: true)
+  }
+}

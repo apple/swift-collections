@@ -934,6 +934,52 @@ class OrderedSetTests: CollectionTestCase {
     }
   }
 
+  func test_SetAlgebra_persistent_capacity() {
+    func check(
+      _ expected: (OrderedSet<Int>) -> [Int],
+      _ body: (inout OrderedSet<Int>) -> Void,
+      file: StaticString = #filePath, line: UInt = #line
+    ) {
+      withEvery("capacity", in: [20, 1000]) { capacity in
+        withEvery("count", in: [0, 1, 10, 30, 200]) { count in
+          withEvery("isShared", in: [false, true]) { isShared in
+            var set = OrderedSet<Int>(minimumCapacity: capacity, persistent: true)
+            set.append(contentsOf: 0 ..< count)
+            let reservedScale = set.__unstable.reservedScale
+            expectNotEqual(reservedScale, 0, file: file, line: line)
+            let expected = expected(set)
+            withHiddenCopies(
+              if: isShared, of: &set, checker: { $0._checkInvariants() }
+            ) { set in
+              body(&set)
+              set._checkInvariants()
+              expectEqualElements(set, expected, file: file, line: line)
+              expectEqual(
+                set.__unstable.reservedScale, reservedScale,
+                file: file, line: line)
+              expectEqual(
+                set.__unstable.scale,
+                max(reservedScale, OrderedSet<Int>._scale(forCapacity: expected.count)),
+                file: file, line: line)
+            }
+          }
+        }
+      }
+    }
+
+    let other: OrderedSet = [5, 1, 3, 300]
+    check({ $0.filter { other.contains($0) } }) { $0.formIntersection(other) }
+    check({ $0.filter { other.contains($0) } }) { $0.formIntersection(Array(other)) }
+    check({ $0.filter { !other.contains($0) } }) { $0.subtract(other) }
+    check({ $0.filter { !other.contains($0) } }) { $0.subtract(Array(other)) }
+    check({ set in
+      set.filter { !other.contains($0) } + other.filter { !set.contains($0) }
+    }) { $0.formSymmetricDifference(other) }
+    check({ set in
+      set.filter { !other.contains($0) } + other.filter { !set.contains($0) }
+    }) { $0.formSymmetricDifference(Array(other)) }
+  }
+
   func test_reserveCapacity_empty_persistent() {
     withEvery("capacity", in: 0 ..< 1000) { capacity in
       let scale = OrderedSet<Int>._scale(forCapacity: capacity)

@@ -38,7 +38,7 @@ extension OrderedSet {
   ///    implements high-quality hashing.
   @inlinable
   public mutating func formIntersection(_ other: Self) {
-    self = self.intersection(other)
+    _replaceContents(with: self.intersection(other))
   }
 
   // Generalizations
@@ -82,6 +82,6 @@ extension OrderedSet {
   public mutating func formIntersection(
     _ other: some Sequence<Element>
   ) {
-    self = self.intersection(other)
+    _replaceContents(with: self.intersection(other))
   }
 }

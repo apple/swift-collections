@@ -38,7 +38,7 @@ extension OrderedSet {
   ///    `Element` implements high-quality hashing.
   @inlinable
   public mutating func formSymmetricDifference(_ other: __owned Self) {
-    self = self.symmetricDifference(other)
+    _replaceContents(with: self.symmetricDifference(other))
   }
 
   // Generalizations
@@ -84,6 +84,6 @@ extension OrderedSet {
   public mutating func formSymmetricDifference(
     _ other: __owned some Sequence<Element>
   ) {
-    self = self.symmetricDifference(other)
+    _replaceContents(with: self.symmetricDifference(other))
   }
 }
