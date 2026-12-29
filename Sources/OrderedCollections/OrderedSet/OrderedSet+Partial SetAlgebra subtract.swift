@@ -35,7 +35,7 @@ extension OrderedSet {
   @inlinable
   @inline(__always)
   public mutating func subtract(_ other: Self) {
-    self = subtracting(other)
+    _replaceContents(with: subtracting(other))
   }
 
   // Generalizations
@@ -71,6 +71,6 @@ extension OrderedSet {
   @inlinable
   @inline(__always)
   public mutating func subtract(_ other: some Sequence<Element>) {
-    self = _subtracting(other)
+    _replaceContents(with: _subtracting(other))
   }
 }

@@ -1153,6 +1153,37 @@ class OrderedDictionaryTests: CollectionTestCase {
     }
   }
 
+  func test_sort_shuffle_persistent_capacity() {
+    withEvery("capacity", in: [20, 1000]) { capacity in
+      withEvery("count", in: [0, 1, 10, 30, 200]) { count in
+        withEvery("isShared", in: [false, true]) { isShared in
+          var d = OrderedDictionary<Int, Int>(
+            minimumCapacity: capacity, persistent: true)
+          for i in (0 ..< count).reversed() { d[i] = 100 + i }
+          let scale = d.keys.__unstable.scale
+          let reservedScale = d.keys.__unstable.reservedScale
+          expectNotEqual(reservedScale, 0)
+
+          withHiddenCopies(if: isShared, of: &d, checker: { $0._checkInvariants() }) { d in
+            d.shuffle()
+            expectEqual(d.count, count)
+            for i in 0 ..< count { expectEqual(d[i], 100 + i) }
+            expectEqual(d.keys.__unstable.scale, scale)
+            expectEqual(d.keys.__unstable.reservedScale, reservedScale)
+          }
+          withHiddenCopies(if: isShared, of: &d, checker: { $0._checkInvariants() }) { d in
+            d.sort()
+            expectEqualElements(d.keys, 0 ..< count)
+            expectEqualElements(d.values, 100 ..< 100 + count)
+            for i in 0 ..< count { expectEqual(d[i], 100 + i) }
+            expectEqual(d.keys.__unstable.scale, scale)
+            expectEqual(d.keys.__unstable.reservedScale, reservedScale)
+          }
+        }
+      }
+    }
+  }
+
   func test_reverse() {
     withEvery("count", in: 0 ..< 30) { count in
       withEvery("isShared", in: [false, true]) { isShared in
