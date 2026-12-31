@@ -106,5 +106,18 @@ struct RigidDequeCrashTests {
       _ = deque.nextMutableSpan(after: &index, maxCount: -1, limitedBy: deque.endIndex)
     }
   }
+
+  @Test("Negative capacity or count traps")
+  func negativeCapacity() async {
+    await #expect(processExitsWith: .failure) {
+      _ = RigidDeque<Int>(capacity: -1)
+    }
+    await #expect(processExitsWith: .failure) {
+      _ = RigidDeque(repeating: 42, count: -1)
+    }
+    await #expect(processExitsWith: .failure) {
+      _ = UniqueDeque(repeating: 42, count: -1)
+    }
+  }
 }
 #endif
