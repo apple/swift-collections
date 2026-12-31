@@ -166,4 +166,23 @@ private func readStaleIndex(
   _ = b[i] // Traps with "Invalid index"
   _ = original
 }
+
+@Suite("TreeSet and TreeDictionary End Index Crash Tests")
+struct EndIndexCrashTests {
+  @Test("TreeSet.remove(at:) traps on endIndex")
+  func treeSetRemoveAtEndIndex() async {
+    await #expect(processExitsWith: .failure) {
+      var s: TreeSet = [1]
+      s.remove(at: s.endIndex) // Traps with "Cannot remove item at end index"
+    }
+  }
+
+  @Test("TreeDictionary.remove(at:) traps on endIndex")
+  func treeDictionaryRemoveAtEndIndex() async {
+    await #expect(processExitsWith: .failure) {
+      var d: TreeDictionary = [1: 1]
+      _ = d.remove(at: d.endIndex) // Traps with "Cannot remove item at end index"
+    }
+  }
+}
 #endif
