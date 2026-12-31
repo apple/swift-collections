@@ -594,12 +594,14 @@ extension Deque: RangeReplaceableCollection {
   @inlinable
   public init(repeating repeatedValue: Element, count: Int) {
     precondition(count >= 0)
+    guard count > 0 else {
+      self.init()
+      return
+    }
     self.init(minimumCapacity: count)
     unsafe _storage.update { handle in
       assert(unsafe handle.startSlot == .zero)
-      if count > 0 {
-        unsafe handle.ptr(at: .zero).initialize(repeating: repeatedValue, count: count)
-      }
+      unsafe handle.ptr(at: .zero).initialize(repeating: repeatedValue, count: count)
       unsafe handle.count = count
     }
   }

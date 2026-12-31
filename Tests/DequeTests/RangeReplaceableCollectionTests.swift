@@ -37,6 +37,81 @@ final class RangeReplaceableCollectionTests: CollectionTestCase {
     expectEqual(Array(deque), [])
   }
 
+  func test_init_minimumCapacity_negative() {
+    // https://github.com/apple/swift-collections/issues/951
+    withEvery("minimumCapacity", in: [Int.min, -100, -1, 0]) { minimumCapacity in
+      do {
+        let emptyIntDeque = Deque<Int>(minimumCapacity: minimumCapacity)
+        expectTrue(emptyIntDeque.isEmpty)
+        expectEqual(emptyIntDeque.count, 0)
+        expectEqual(emptyIntDeque._capacity, 0)
+        expectEqual(emptyIntDeque._startSlot, 0)
+      }
+
+      var intDeque = Deque<Int>(minimumCapacity: minimumCapacity)
+      expectTrue(intDeque.isEmpty)
+      expectEqual(intDeque.count, 0)
+      expectEqual(intDeque._capacity, 0)
+      expectEqual(intDeque._startSlot, 0)
+
+      intDeque.append(1)
+      intDeque.prepend(0)
+      intDeque.append(2)
+      expectEqualElements(intDeque, [0, 1, 2])
+      expectEqual(intDeque.removeFirst(), 0)
+      expectEqual(intDeque.removeLast(), 2)
+      expectEqualElements(intDeque, [1])
+
+      withLifetimeTracking { tracker in
+        do {
+          let emptyTrackedDeque = Deque<LifetimeTracked<Int>>(minimumCapacity: minimumCapacity)
+          expectTrue(emptyTrackedDeque.isEmpty)
+          expectEqual(emptyTrackedDeque.count, 0)
+          expectEqual(emptyTrackedDeque._capacity, 0)
+          expectEqual(emptyTrackedDeque._startSlot, 0)
+        }
+
+        var trackedDeque = Deque<LifetimeTracked<Int>>(minimumCapacity: minimumCapacity)
+        expectTrue(trackedDeque.isEmpty)
+        expectEqual(trackedDeque.count, 0)
+        expectEqual(trackedDeque._capacity, 0)
+        expectEqual(trackedDeque._startSlot, 0)
+
+        let a = tracker.instance(for: 10)
+        let b = tracker.instance(for: 20)
+        let c = tracker.instance(for: 30)
+        trackedDeque.append(b)
+        trackedDeque.prepend(a)
+        trackedDeque.append(c)
+        expectEqualElements(trackedDeque, [a, b, c])
+        expectEqual(trackedDeque.removeFirst(), a)
+        expectEqual(trackedDeque.removeLast(), c)
+        expectEqualElements(trackedDeque, [b])
+      }
+    }
+  }
+
+  func test_reserveCapacity_negative() {
+    // https://github.com/apple/swift-collections/issues/951
+    withEveryDeque("deque", ofCapacities: [0, 1, 2, 3, 5, 10]) { layout in
+      withEvery("minimumCapacity", in: [Int.min, -100, -1]) { minimumCapacity in
+        withEvery("isShared", in: [false, true]) { isShared in
+          withLifetimeTracking { tracker in
+            var (deque, contents) = tracker.deque(with: layout)
+            withHiddenCopies(if: isShared, of: &deque) { deque in
+              deque.reserveCapacity(minimumCapacity)
+              expectEqual(deque._capacity, layout.capacity)
+              if !isShared {
+                expectEqual(deque._startSlot, layout.startSlot)
+              }
+              expectEqualElements(deque, contents)
+            }
+          }
+        }
+      }
+    }
+  }
+
   func test_singleElement() {
     let deque = Deque([42])
     expectFalse(deque.isEmpty)
