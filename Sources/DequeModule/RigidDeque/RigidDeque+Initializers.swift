@@ -28,6 +28,7 @@ extension RigidDeque where Element: ~Copyable {
   /// Creates an empty rigid deque with the specified capacity.
   @_alwaysEmitIntoClient
   public init(capacity: Int) {
+    precondition(capacity >= 0, "Deque capacity must be nonnegative")
     unsafe self.init(_handle: .allocate(capacity: capacity))
   }
 
