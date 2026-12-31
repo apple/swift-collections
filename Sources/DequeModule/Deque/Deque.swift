@@ -102,7 +102,11 @@ public struct Deque<Element> {
   ///   storage buffer.
   @inlinable
   public init(minimumCapacity: Int) {
-    self._storage = _Storage(minimumCapacity: minimumCapacity)
+    if minimumCapacity <= 0 {
+      self._storage = _Storage()
+    } else {
+      self._storage = _Storage(minimumCapacity: minimumCapacity)
+    }
   }
 }
 
