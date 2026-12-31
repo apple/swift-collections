@@ -30,7 +30,8 @@ extension TreeSet {
   ///    otherwise.
   @discardableResult
   public mutating func remove(at position: Index) -> Element {
-    precondition(_isValid(position))
+    precondition(_isValid(position), "Invalid index")
+    precondition(unsafe position._path._isItem, "Cannot remove item at end index")
     _invalidateIndices()
     let r = unsafe _root.remove(.top, at: position._path)
     precondition(r.remainder == nil)
