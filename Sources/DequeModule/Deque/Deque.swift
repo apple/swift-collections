@@ -102,7 +102,7 @@ public struct Deque<Element> {
   ///   storage buffer.
   @inlinable
   public init(minimumCapacity: Int) {
-    self._storage = _Storage(minimumCapacity: minimumCapacity)
+    self._storage = _Storage(minimumCapacity: Swift.max(minimumCapacity, 0))
   }
 }
 
