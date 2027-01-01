@@ -50,6 +50,7 @@ extension Deque._Storage {
 
   @inlinable
   internal init(minimumCapacity: Int) {
+    let minimumCapacity = Swift.max(minimumCapacity, 0)
     let object = _DequeBuffer<Element>.create(
       minimumCapacity: minimumCapacity,
       makingHeaderWith: { _ in
